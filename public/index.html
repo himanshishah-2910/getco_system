@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GETCO Cost Records</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: audit workpaper — calm, exact, every figure traceable.
+   IDEA: a cost-audit annexure file with tabs; each figure has a tick-mark that opens its working.
+   PICTURE: the live annexure table itself, with the key figure on a yellow slab.
+   COLOUR and TYPE: white, ink #101418, slate, one warm-yellow slab #ffd84a; Manrope.
+   LAYOUT: tabs across the top, figure-first summary band, the statement, then detail. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--sub:light-dark(#4a5563,#a9b3bf);--line:light-dark(#e3e7ec,#26303a);--soft:light-dark(#f5f7f9,#161d24);--slab:#ffd84a;--slabink:#101418;--ok:light-dark(#1d7a46,#5fd08f);--warn:light-dark(#a35d00,#f2b04b);--err:light-dark(#b42318,#ff8a80);--link:light-dark(#0b57b0,#8cc4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:22px;font-weight:800}h2{font-size:20px;font-weight:700;margin-bottom:10px}h3{font-size:16px;font-weight:700}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;padding:12px max(3vw,14px);flex-wrap:wrap}
+.bar .sub{color:var(--sub);font-size:13px}
+.tabs{display:flex;gap:2px;overflow-x:auto;padding:0 max(3vw,14px)}
+.tabs a{flex:none;padding:10px 14px;color:var(--sub);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--slab)}
+main{padding:20px max(3vw,14px) 60px;max-width:1400px;margin:0 auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+button,select,input[type=text],input[type=search]{font:inherit;font-size:15px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px}
+button{cursor:pointer;font-weight:600}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--slab);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0 18px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:22px;font-weight:800;white-space:nowrap}
+.kpi span{color:var(--sub);font-size:13px}
+.kpi.slab{background:var(--slab);color:var(--slabink);border-color:var(--slab)}.kpi.slab span{color:#3b3b2a}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--sub);font-weight:600;background:var(--soft);position:sticky;top:0}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700;background:var(--soft)}
+tr.click{cursor:pointer}tr.click:hover td{background:light-dark(#fff7cf,#2a2410)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.scroll table th{top:0}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.muted{color:var(--sub)}.small{font-size:13px}
+.tick{color:var(--link);font-weight:700}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.ok{background:var(--ok)}.warn{background:var(--warn)}.error{background:var(--err)}.info{background:var(--sub)}
+.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.file{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:6px}
+.file .st{font-size:13px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--sub);margin:12px 0}
+.drop.on{border-color:var(--slab);background:light-dark(#fffbe6,#221f10)}
+.bars .b{display:grid;grid-template-columns:minmax(120px,220px) 1fr auto;gap:10px;align-items:center;padding:4px 0}
+.bars .t{height:14px;background:var(--soft);border-radius:3px;overflow:hidden;position:relative}
+.bars .t i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:3px}
+.bars .t i.y{background:var(--slab)}
+.bars .t i.p{background:light-dark(#b8c2cc,#55606b);height:5px;top:auto;bottom:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+#drawer{position:fixed;inset:0 0 0 auto;width:min(760px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.18);z-index:50;transform:translateX(105%);transition:transform .2s ease;display:flex;flex-direction:column}
+#drawer.open{transform:none}
+#drawer header{display:flex;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+#drawer .body{overflow:auto;padding:16px}
+.step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.step .h{display:flex;gap:10px;justify-content:space-between;font-weight:700}
+.step .src{color:var(--sub);font-size:13px;margin-top:2px}
+details summary{cursor:pointer;color:var(--link);font-size:13px;margin-top:6px}
+.chain{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.chain a{font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none}
+.note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--sub)}
+.hide{display:none!important}
+#busy{position:fixed;inset:auto 16px 16px auto;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:60;font-weight:600}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px}.bars .b{grid-template-columns:110px 1fr auto}.grid2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){#drawer{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="bar">
+    <div><h1>GETCO Cost Records</h1><div class="sub" id="subtitle">Part C-1, C-2 and D-2 · loading…</div></div>
+    <span class="sp"></span>
+    <span class="pill" id="srcpill">—</span>
+    <button id="btnXlsx" class="hide">Download Excel</button>
+    <button id="btnPdf" class="hide">Download PDF</button>
+    <button id="btnLogout" class="hide">Log out</button>
+  </div>
+  <nav class="tabs" id="tabs">
+    <a href="#inputs">Inputs &amp; checks</a><a href="#c1">Part C-1</a><a href="#c2">Part C-2</a><a href="#d2">Part D-2</a><a href="#trace">Tracing &amp; mapping</a><a href="#mis">MIS</a><a href="#masters">Masters &amp; settings</a>
+  </nav>
+</div>
+<main id="main"><p class="muted">Loading data…</p></main>
+<aside id="drawer" aria-hidden="true"><header><h3 id="dtitle">Trace</h3><span class="sp"></span><button id="dclose">Close</button></header><div class="body" id="dbody"></div></aside>
+<div id="busy" class="hide"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="engine.js"></script>
+<script>
+{
+const G = window.GETCO;
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr = (v, d = 0) => { if (v == null || isNaN(v)) return '—'; const s = Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); return (v < 0 ? '−' : '') + s; };
+const lakh = v => inr(Math.round((v || 0) / 1e3) / 100, 2);
+const cr = v => inr((v || 0) / 1e7, 2);
+const ST = { M: null, X: null, R: null, settings: { lvNav: 'filed', grantFormula: 'filed', incentiveInPool: false, autoNewEhvAssets: true, autoNewEhvPayroll: false, autoNewEhvUtil: false }, lvl: 'company', id: null, src: 'bundled', srcNote: '', pending: {}, sort: { k: 'cosu', d: -1 }, traceSel: null, mapTab: 'heads', filter: '' };
+const busy = t => { const b = $('#busy'); if (t) { b.textContent = t; b.classList.remove('hide'); } else b.classList.add('hide'); };
+try { const s = JSON.parse(localStorage.getItem('getco.settings') || 'null'); if (s) Object.assign(ST.settings, s); } catch (e) {}
+
+// ---------------- data loading ----------------
+const MODE = { server: false, role: null, shared: false };
+async function getJSON(name) {
+  if (MODE.server) { const r = await fetch('/api/data?f=' + name, { credentials: 'same-origin' }); if (r.status === 401) { location.href = '/login.html'; throw new Error('Please sign in'); } if (!r.ok) throw new Error('Could not load ' + name); return r.json(); }
+  return fetch(name === 'masters' ? 'masters.json' : 'extract-2025-26.json').then(r => r.json());
+}
+async function detectMode() {
+  try {
+    const r = await fetch('/api/me', { credentials: 'same-origin' });
+    if (r.status === 401) { location.href = '/login.html'; return false; }
+    if (r.ok) { const j = await r.json(); MODE.server = true; MODE.role = j.role; MODE.shared = j.shared; $('#btnLogout').classList.remove('hide'); }
+  } catch (e) {}
+  return true;
+}
+async function boot() {
+  try {
+    if (!(await detectMode())) return;
+    const [m, x] = await Promise.all([getJSON('masters'), getJSON('extract')]);
+    ST.M = m; ST.X = x; ST.src = 'bundled'; ST.srcNote = 'FY ' + m.fy + ' base files (QTR-4 With EHV V.3)';
+    try { const saved = localStorage.getItem('getco.extract'); if (saved) { const s = JSON.parse(saved); if (s && s.tb) { ST.X = s; ST.src = 'uploaded'; ST.srcNote = 'Your upload of ' + new Date(s.meta.parsedAt).toLocaleString('en-IN') + ' (this browser)'; } } } catch (e) {}
+    run(); route();
+    loadShared();
+  } catch (e) { $('#main').innerHTML = '<div class="card"><h2>Could not load data</h2><p>' + esc(e.message) + '</p></div>'; }
+}
+let db = null;
+async function useCap(n) { try { return (window.claude && typeof window.claude.use === 'function') ? await window.claude.use(n) : null; } catch (e) { return null; } }
+async function loadShared() {
+  if (MODE.server) {
+    if (!MODE.shared) return;
+    try {
+      const r = await fetch('/api/run', { credentials: 'same-origin' }); if (!r.ok) return;
+      const x = await r.json(); if (!x || !x.tb) return;
+      if (ST.src === 'uploaded' && ST.X.meta && ST.X.meta.parsedAt >= x.meta.parsedAt) return;
+      ST.X = x; ST.src = 'shared'; ST.srcNote = 'Shared run saved ' + new Date(x.meta.parsedAt).toLocaleString('en-IN'); run(); route();
+    } catch (e) {}
+    return;
+  }
+  try {
+    db = await useCap('db'); if (!db) return;
+    const snap = await db.doc('runs/current').get();
+    if (!snap.exists) return;
+    const m = snap.data();
+    if (!m || !m.n) return;
+    if (ST.src === 'uploaded' && ST.X.meta && ST.X.meta.parsedAt >= m.parsedAt) return;
+    let s = '';
+    for (let i = 0; i < m.n; i++) { const c = await db.doc('runchunks/c' + i).get(); if (!c.exists) return; s += c.data().s; }
+    const x = JSON.parse(s); if (!x.tb) return;
+    ST.X = x; ST.src = 'shared'; ST.srcNote = 'Shared run saved ' + new Date(m.parsedAt).toLocaleString('en-IN'); run(); route();
+  } catch (e) { /* shared store unavailable — bundled data stays */ }
+}
+async function saveShared() {
+  const out = $('#saveMsg');
+  if (MODE.server) {
+    if (!MODE.shared) { out.textContent = 'Shared storage is not set up on the server. The run is kept in this browser only.'; return; }
+    if (MODE.role !== 'admin') { out.textContent = 'Only the admin login can save a run for everyone.'; return; }
+    try {
+      out.textContent = 'Saving…';
+      const r = await fetch('/api/run', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ST.X) });
+      const j = await r.json().catch(() => ({}));
+      out.textContent = r.ok ? 'Saved. Everyone who signs in now sees this run.' : 'Could not save: ' + (j.error || r.status);
+    } catch (e) { out.textContent = 'Could not save: ' + e.message; }
+    return;
+  }
+  try {
+    if (!db) db = await useCap('db');
+    if (!db) { out.textContent = 'Saving for everyone is not available here. The run is kept in this browser only.'; return; }
+    const s = JSON.stringify(ST.X); const size = 200000; const n = Math.ceil(s.length / size);
+    out.textContent = 'Saving ' + n + ' parts…';
+    for (let i = 0; i < n; i++) await db.doc('runchunks/c' + i).set({ i, s: s.slice(i * size, (i + 1) * size) });
+    await db.doc('runs/current').set({ n, parsedAt: ST.X.meta.parsedAt, files: ST.X.meta.files });
+    out.textContent = 'Saved. Everyone who opens this page now sees this run.';
+  } catch (e) { out.textContent = 'Could not save for everyone (' + (e.code || e.message) + '). The run is kept in this browser.'; }
+}
+function run() {
+  try { ST.R = G.compute(ST.M, ST.X, ST.settings); }
+  catch (e) { ST.R = null; $('#main').innerHTML = '<div class="card"><h2>Computation stopped</h2><p>' + esc(e.message) + '</p></div>'; return; }
+  const c = ST.R.out.company.c2;
+  $('#subtitle').textContent = 'FY ' + ST.M.fy + ' · Part C-1, C-2 and D-2 · ' + ST.R.state.divList.length + ' divisions, ' + ST.R.state.circles.length + ' circles';
+  $('#srcpill').textContent = ST.src === 'bundled' ? 'Data: ' + ST.srcNote : 'Data: ' + ST.srcNote;
+}
+
+// ---------------- routing ----------------
+const TABS = ['inputs', 'c1', 'c2', 'd2', 'trace', 'mis', 'masters'];
+function route() {
+  if (!ST.R && location.hash !== '#inputs') { /* fall through */ }
+  let t = location.hash.slice(1); if (!TABS.includes(t)) t = 'c2';
+  for (const a of document.querySelectorAll('#tabs a')) { if (a.getAttribute('href') === '#' + t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  if (!ST.R && t !== 'inputs' && t !== 'masters') { renderInputs(); return; }
+  ({ inputs: renderInputs, c1: renderC1, c2: renderC2, d2: renderD2, trace: renderTrace, mis: renderMIS, masters: renderMasters })[t]();
+}
+window.addEventListener('hashchange', route);
+
+// ---------------- level picker ----------------
+function levelPicker() {
+  const R = ST.R; const circ = R.state.circles;
+  const lvls = [['company', 'Company as a whole'], ['circle', 'Circle'], ['div', 'Division']];
+  let opts = '';
+  if (ST.lvl === 'circle') opts = circ.map(c => `<option ${ST.id === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  if (ST.lvl === 'div') opts = circ.map(c => `<optgroup label="${esc(c.name)}">${c.divs.map(d => `<option ${ST.id === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</optgroup>`).join('');
+  return `<div class="row"><div class="seg" role="group" aria-label="Level">${lvls.map(([k, l]) => `<button data-lvl="${k}" aria-pressed="${ST.lvl === k}">${l}</button>`).join('')}</div>${ST.lvl !== 'company' ? `<select id="lvlSel" aria-label="Choose ${ST.lvl === 'div' ? 'division' : 'circle'}">${opts}</select>` : ''}</div>`;
+}
+function bindLevel(re) {
+  for (const b of document.querySelectorAll('[data-lvl]')) b.onclick = () => { ST.lvl = b.dataset.lvl; ST.id = ST.lvl === 'circle' ? ST.R.state.circles[0].name : ST.lvl === 'div' ? ST.R.state.circles[0].divs[0] : null; re(); };
+  const s = $('#lvlSel'); if (s) s.onchange = () => { ST.id = s.value; re(); };
+}
+function cur() { const o = ST.R.out; return ST.lvl === 'company' ? o.company : ST.lvl === 'circle' ? o.circle[ST.id] : o.div[ST.id]; }
+function prior() { const p = ST.M.prior; const x = ST.lvl === 'company' ? p.company : ST.lvl === 'circle' ? p.circle[ST.id] : p.div[ST.id]; if (!x) return null; const c2 = Object.assign({}, x.c2); fin(c2); return { c1: x.c1, c2 }; }
+function filed() { const p = ST.M.filed; const x = ST.lvl === 'company' ? p.company : ST.lvl === 'circle' ? p.circle[ST.id] : p.div[ST.id]; if (!x) return null; const c2 = Object.assign({}, x.c2); fin(c2); return { c1: x.c1, c2 }; }
+function fin(o) { const g = k => o[k] || 0; o.total = g('mat') + g('util') + g('emp') + g('dexp') + g('css') + g('rm') + g('qc') + g('rd') + g('tk') + g('dep') + g('ooh') + g('isp'); o.rec = 0; o.cosp = o.total; o.outs = 0; o.tsa = o.total; o.capt = 0; o.oadj = 0; o.coss = o.total; o.csbf = o.coss + g('adm') + g('sd'); o.cos = o.csbf + g('fin'); if (o.nsr != null) o.margin = g('nsr') - o.cos; return o; }
+const lvlName = () => ST.lvl === 'company' ? 'Company as a whole' : ST.id;
+const traceable = new Set(['util', 'emp', 'dexp', 'rm', 'dep', 'ooh', 'isp', 'adm', 'fin', 'nsr', 'total', 'cos', 'margin']);
+
+// ---------------- Part C-2 ----------------
+function renderC2() {
+  const R = ST.R; const c = cur(); const p = prior(); const f = filed();
+  const units = c.c1.units; const pu = p && p.c1 ? p.c1.units : 0;
+  const rate = (v, u) => u ? inr(v / (u * 1000), 4) : '—';
+  const showF = ST.M.fy === '2025-26';
+  const rows = G.LINES.map(([k, no, nm]) => {
+    const v = c.c2[k] || 0, pv = p ? p.c2[k] || 0 : null, fv = f ? f.c2[k] : null;
+    const tot = ['total', 'cosp', 'tsa', 'coss', 'csbf', 'cos', 'margin'].includes(k);
+    const dif = showF && fv != null ? Math.round((v - fv) / 1e3) / 100 : null;
+    return `<tr class="${tot ? 'tot ' : ''}${traceable.has(k) ? 'click' : ''}" data-line="${k}"><td>${no}</td><td>${esc(nm)}${traceable.has(k) ? ' <span class="tick" aria-hidden="true">›</span>' : ''}</td><td class="n">${lakh(v)}</td><td class="n">${rate(v, units)}</td><td class="n">${pv == null ? '—' : lakh(pv)}</td><td class="n">${pv == null ? '—' : rate(pv, pu)}</td>${showF ? `<td class="n ${dif && Math.abs(dif) >= 0.01 ? '' : 'muted'}">${fv == null ? '—' : (dif === 0 ? '0.00' : inr(dif, 2))}</td>` : ''}</tr>`;
+  }).join('');
+  const m = c.c2;
+  $('#main').innerHTML = `
+  <div class="row"><h2 style="margin:0">C-2 Abridged Cost Statement</h2><span class="sp"></span>${levelPicker()}</div>
+  <div class="kpis">
+    <div class="kpi slab"><span>Margin as per cost accounts</span><b>₹${cr(m.margin)} Cr</b><span>${p ? 'Previous year ₹' + cr(p.c2.margin) + ' Cr' : ''}</span></div>
+    <div class="kpi"><span>Net sales realisation</span><b>₹${cr(m.nsr)} Cr</b></div>
+    <div class="kpi"><span>Cost of sales</span><b>₹${cr(m.cos)} Cr</b></div>
+    <div class="kpi"><span>Cost per unit</span><b>₹${units ? (m.cos / (units * 1000)).toFixed(4) : '—'}/kWh</b><span>${p && pu ? 'Previous ₹' + (p.c2.cos / (pu * 1000)).toFixed(4) : ''}</span></div>
+    <div class="kpi"><span>Services rendered</span><b>${inr(units / 1000, 2)} MU</b></div>
+  </div>
+  <p class="small muted">${esc(lvlName())} · Name of service: ${esc(ST.M.service)} · Unit: MUs (kWh) · Amounts in ₹ lakhs; rate per unit in ₹/kWh. Click a line to see how it is built.</p>
+  <div class="scroll"><table><thead><tr><th>Sr</th><th>Particulars</th><th class="n">Current year<br>₹ lakhs</th><th class="n">Rate/unit</th><th class="n">Previous year<br>₹ lakhs</th><th class="n">Rate/unit</th>${showF ? '<th class="n">System − filed<br>₹ lakhs</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="card" style="margin-top:16px"><div class="row"><h3>${ST.lvl === 'company' ? 'Circle-wise statement' : ST.lvl === 'circle' ? 'Division-wise statement — ' + esc(ST.id) : 'Division in its circle'}</h3><span class="sp"></span><span class="small muted">₹ lakhs · click a name to open it</span></div>${matrix()}</div>`;
+  bindLevel(renderC2);
+  for (const tr of document.querySelectorAll('tr.click[data-line]')) tr.onclick = () => openTrace(ST.lvl, ST.id, tr.dataset.line);
+  bindMatrix();
+}
+function matrix() {
+  const R = ST.R; const ks = ['util', 'emp', 'rm', 'dep', 'ooh', 'isp', 'total', 'adm', 'fin', 'cos', 'nsr', 'margin'];
+  const hdr = ['Utilities', 'Employees', 'R&M', 'Depreciation', 'Other OH', 'Industry specific', 'Total 1–12', 'Admin (HO)', 'Finance (HO)', 'Cost of sales', 'Net sales', 'Margin'];
+  let list;
+  if (ST.lvl === 'company') list = R.state.circles.map(c => ({ kind: 'circle', name: c.name, o: R.out.circle[c.name] }));
+  else { const cc = ST.lvl === 'circle' ? R.state.circles.find(c => c.name === ST.id) : R.state.circles.find(c => c.divs.includes(ST.id)); list = cc.divs.map(d => ({ kind: 'div', name: d, o: R.out.div[d] })); }
+  const tot = {}; for (const x of list) for (const k of ks) tot[k] = (tot[k] || 0) + x.o.c2[k];
+  return `<div class="scroll"><table><thead><tr><th>${ST.lvl === 'company' ? 'Circle' : 'Division'}</th>${hdr.map(h => `<th class="n">${h}</th>`).join('')}<th class="n">₹/kWh</th></tr></thead><tbody>${list.map(x => `<tr><td><a href="#c2" class="tick" data-go="${x.kind}" data-name="${esc(x.name)}">${esc(x.name)}</a></td>${ks.map(k => `<td class="n">${lakh(x.o.c2[k])}</td>`).join('')}<td class="n">${x.o.c1.units ? (x.o.c2.cos / (x.o.c1.units * 1000)).toFixed(4) : '—'}</td></tr>`).join('')}<tr class="tot"><td>Total</td>${ks.map(k => `<td class="n">${lakh(tot[k])}</td>`).join('')}<td></td></tr></tbody></table></div>`;
+}
+function bindMatrix() { for (const a of document.querySelectorAll('[data-go]')) a.onclick = e => { e.preventDefault(); ST.lvl = a.dataset.go; ST.id = a.dataset.name; route(); window.scrollTo(0, 0); }; }
+
+// ---------------- Part C-1 ----------------
+function renderC1() {
+  const c = cur(); const p = prior(); const f = filed(); const showF = ST.M.fy === '2025-26';
+  const mu = v => inr((v || 0) / 1000, 3);
+  const rows = [
+    ['1. Available Capacity', '', null, null, null, null, 1],
+    ['(a) Installed Capacity', 'KVA', c.c1.inst, p && p.c1.inst, f && f.c1.inst, 'c1.inst'],
+    ['(b) Capacity enhanced during the year, if any', 'KVA', c.c1.enh, p && p.c1.enh, f && f.c1.enh, 'c1.enh'],
+    ['(c) Total available Capacity', 'KVA', c.c1.tot, p && (p.c1.inst + p.c1.enh), f && (f.c1.inst + f.c1.enh), 'c1.tot', 0, 1],
+    ['2. Actual Services Provided', '', null, null, null, null, 1],
+    ['(a) Own Services', '', null, null, null],
+    ['(b) Services under contractual arrangements', 'MUs (kWh)', c.c1.units, p && p.c1.units, f && f.c1.units, 'c1.units', 0, 0, 1],
+    ['(c) Outsourced Services', '', null, null, null],
+    ['(d) Total Services', 'MUs (kWh)', c.c1.units, p && p.c1.units, f && f.c1.units, null, 0, 1, 1],
+    ['3. Total Services provided as per Service Tax / GST Records', 'MUs (kWh)', c.c1.units, p && p.c1.units, f && f.c1.units, null, 0, 0, 1],
+    ['4. Capacity Utilization (in-house)', '', null, null, null],
+    ['5. Other Adjustments — (a) Self/Captive (b) Other (c) Total', 'MUs (kWh)', 0, 0, 0, null, 0, 0, 1],
+    ['6. Total Available Services for Sale [2(d)+5(c)]', 'MUs (kWh)', c.c1.units, p && p.c1.units, f && f.c1.units, null, 0, 1, 1],
+    ['7. Actual Services Sold — (a) Domestic', 'MUs (kWh)', c.c1.units, p && p.c1.units, f && f.c1.units, null, 0, 0, 1],
+    ['(b) Export', '', null, null, null],
+    ['(c) Total Services Rendered', 'MUs (kWh)', c.c1.units, p && p.c1.units, f && f.c1.units, null, 0, 1, 1]
+  ];
+  const fmtv = (v, isU) => v == null ? '' : isU ? mu(v) : inr(v);
+  const body = rows.map(([lab, u, v, pv, fv, tl, head, tot, isU]) => `<tr class="${tot ? 'tot ' : ''}${tl ? 'click' : ''}" ${tl ? `data-line="${tl}"` : ''}><td>${head ? '<b>' + esc(lab) + '</b>' : esc(lab)}${tl ? ' <span class="tick">›</span>' : ''}</td><td>${esc(u)}</td><td class="n">${fmtv(v, isU)}</td><td class="n">${fmtv(pv, isU)}</td>${showF ? `<td class="n muted">${v == null || fv == null ? '' : isU ? inr((v - fv) / 1000, 3) : inr(v - fv)}</td>` : ''}</tr>`).join('');
+  const util = c.c1.tot ? (c.c1.units * 1000) / (c.c1.tot * 8760) : 0;
+  $('#main').innerHTML = `<div class="row"><h2 style="margin:0">C-1 Quantitative Information</h2><span class="sp"></span>${levelPicker()}</div>
+  <div class="kpis"><div class="kpi slab"><span>Total available capacity</span><b>${inr(c.c1.tot)} KVA</b><span>Enhanced ${inr(c.c1.enh)} KVA</span></div><div class="kpi"><span>Services under contractual arrangements</span><b>${inr(c.c1.units / 1000, 2)} MU</b><span>${p ? 'Previous ' + inr(p.c1.units / 1000, 2) + ' MU' : ''}</span></div><div class="kpi"><span>Load factor on capacity (memo)</span><b>${(util * 100).toFixed(2)}%</b><span>kWh ÷ (KVA × 8,760 h)</span></div></div>
+  <p class="small muted">${esc(lvlName())} · Installed capacity = last year's closing capacity; enhanced = this year's capacity (Q4 Capacity file, Rating × 1000) minus installed; units from ENERGY UNIT WORKING (upto Qtr-4).</p>
+  <div class="scroll"><table><thead><tr><th>Particulars</th><th>Unit</th><th class="n">Current year ${esc(ST.M.fy)}</th><th class="n">Previous year ${esc(ST.M.prevFy)}</th>${showF ? '<th class="n">System − filed</th>' : ''}</tr></thead><tbody>${body}</tbody></table></div>
+  <div class="card" style="margin-top:16px"><h3>${ST.lvl === 'company' ? 'Circle-wise' : 'Division-wise'} capacity and units</h3>${c1matrix()}</div>`;
+  bindLevel(renderC1);
+  for (const tr of document.querySelectorAll('tr.click[data-line]')) tr.onclick = () => openTrace(ST.lvl, ST.id, tr.dataset.line);
+  bindMatrix();
+}
+function c1matrix() {
+  const R = ST.R; let list;
+  if (ST.lvl === 'company') list = R.state.circles.map(c => ({ kind: 'circle', name: c.name, o: R.out.circle[c.name], p: ST.M.prior.circle[c.name] }));
+  else { const cc = ST.lvl === 'circle' ? R.state.circles.find(c => c.name === ST.id) : R.state.circles.find(c => c.divs.includes(ST.id)); list = cc.divs.map(d => ({ kind: 'div', name: d, o: R.out.div[d], p: ST.M.prior.div[d] })); }
+  return `<div class="scroll"><table><thead><tr><th>Name</th><th class="n">Installed KVA</th><th class="n">Enhanced KVA</th><th class="n">Total KVA</th><th class="n">Units MU</th><th class="n">Previous year MU</th></tr></thead><tbody>${list.map(x => `<tr><td><a href="#c1" class="tick" data-go="${x.kind}" data-name="${esc(x.name)}">${esc(x.name)}</a></td><td class="n">${inr(x.o.c1.inst)}</td><td class="n">${inr(x.o.c1.enh)}</td><td class="n">${inr(x.o.c1.tot)}</td><td class="n">${inr(x.o.c1.units / 1000, 3)}</td><td class="n">${x.p ? inr(x.p.c1.units / 1000, 3) : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+// ---------------- Part D-2 ----------------
+function renderD2() {
+  const d = ST.R.d2; const P = ST.M.d2prior; const F = ST.M.d2filed; const pl = d.plCur;
+  const line = (no, lab, v, pv, fv, cls = '') => `<tr class="${cls}"><td>${no}</td><td>${esc(lab)}</td><td class="n">${v == null ? '' : lakh(v)}</td><td class="n">${pv == null ? '' : lakh(pv)}</td><td class="n muted">${fv == null || v == null ? '' : inr(Math.round((v - fv) / 1e3) / 100, 2)}</td></tr>`;
+  const items = (arr, title) => `<div class="card"><h3>${title}</h3>${arr.map(it => `<div class="step"><div class="h"><span>${esc(it.label)}</span><span class="n">₹${lakh(it.v)} lakh</span></div>${it.note ? `<div class="src">${esc(it.note)}</div>` : ''}${it.heads ? `<details><summary>${Object.keys(it.heads).length} TB heads</summary><table><tbody>${Object.entries(it.heads).filter(([h, v]) => Math.abs(v) > 0.5).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([h, v]) => `<tr><td>${esc(h)}</td><td>${esc((ST.M.tbMap[h] || [])[1] || '')}</td><td class="n">${inr((it.sign || 1) * v)}</td></tr>`).join('')}</tbody></table></details>` : ''}</div>`).join('')}</div>`;
+  $('#main').innerHTML = `<h2>D-2 Profit Reconciliation <span class="small muted">(company as a whole, ₹ lakhs)</span></h2>
+  <div class="kpis"><div class="kpi slab"><span>Profit as per financial accounts</span><b>₹${cr(d.financial)} Cr</b><span>${pl != null ? (Math.abs(pl - d.financial) < 1e5 ? 'Agrees with P&L profit before tax' : 'P&L shows ₹' + cr(pl) + ' Cr') : 'P&L file not loaded'}</span></div><div class="kpi"><span>Profit as per cost accounts</span><b>₹${cr(d.costProfit)} Cr</b></div><div class="kpi"><span>Incomes not in cost</span><b>₹${cr(d.income)} Cr</b></div><div class="kpi"><span>Expenses not in cost</span><b>₹${cr(d.expense)} Cr</b></div></div>
+  <div class="scroll"><table><thead><tr><th>Sr</th><th>Particulars</th><th class="n">Current year ${esc(ST.M.fy)}</th><th class="n">Previous year ${esc(ST.M.prevFy)}</th><th class="n">System − filed</th></tr></thead><tbody>
+  ${line(1, 'Profit or Loss as per Cost Accounts — (a) for the audited service', d.costProfit, P.margin, F.margin)}
+  ${line('', '(b) for the un-audited products/services', 0, 0, null)}
+  ${line(2, 'Add: Incomes not considered in cost accounts', d.income, P.income, F.income)}
+  ${line(3, 'Less: Expenses not considered in cost accounts', d.expense, P.expense, F.expense)}
+  ${line(4, 'Difference in valuation of stock between financial and cost accounts', 0, 0, null)}
+  ${line(5, 'Other adjustments, if any (rounding)', d.other, P.other || 0, null)}
+  ${line(6, 'Profit or Loss as per Financial Accounts (excluding OCI)', d.financial, P.pl, F.pl, 'tot')}
+  </tbody></table></div>
+  <p class="small muted" style="margin-top:8px">Check: profit before tax in the P&L file ₹${pl == null ? '—' : lakh(pl)} lakh · profit from the TB ₹${lakh(d.finTB)} lakh · difference ₹${pl == null ? '—' : lakh(pl - d.finTB)} lakh.</p>
+  <div class="grid2" style="margin-top:12px">${items(d.incomeItems, 'Incomes not considered in cost accounts')}${items(d.expenseItems, 'Expenses not considered in cost accounts')}</div>`;
+}
+
+// ---------------- Trace drawer & tab ----------------
+function traceHTML(level, id, line) {
+  const R = ST.R; const T = G.trace(R, level, id, line);
+  let chain = '';
+  if (level === 'div') { const c = R.state.circles.find(cc => cc.divs.includes(id)); chain = `<div class="chain"><span class="small muted">Rolls up to</span><a href="#" data-tr="circle|${esc(c.name)}|${line}">${esc(c.name)}</a><a href="#" data-tr="company||${line}">Company</a></div>`; }
+  if (level === 'circle') chain = `<div class="chain"><span class="small muted">Rolls up to</span><a href="#" data-tr="company||${line}">Company</a></div>`;
+  if (T.rows) {
+    const isC1 = line.startsWith('c1');
+    const tot = T.rows.reduce((s, r) => s + r.v, 0);
+    const agg = T.agg ? `<h3 style="margin:6px 0 8px">How it is built (all ${level === 'company' ? 'divisions' : 'its divisions'} together)</h3>${T.agg.map((s, i) => `<div class="step"><div class="h"><span>${esc(s.label)}</span><span class="n">₹${lakh(s.v)} lakh</span></div>${T.memoLast && i === T.agg.length - 1 ? '<div class="src">Memo — not added</div>' : ''}</div>`).join('')}<h3 style="margin:14px 0 8px">${level === 'company' ? 'By circle' : 'By division'}</h3>` : '';
+    return `<p class="small muted">${esc(T.formula)}</p>${chain}${agg}<table><tbody>${T.rows.map(r => `<tr class="click" data-tr="${level === 'company' ? 'circle' : 'div'}|${esc(r.label)}|${line}"><td>${esc(r.label)} <span class="tick">›</span></td><td class="n">${isC1 ? (line === 'c1.units' ? inr(r.v / 1000, 3) + ' MU' : inr(r.v) + ' KVA') : '₹' + lakh(r.v) + ' lakh'}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${isC1 ? (line === 'c1.units' ? inr(tot / 1000, 3) + ' MU' : inr(tot) + ' KVA') : '₹' + lakh(tot) + ' lakh'}</td></tr></tbody></table>`;
+  }
+  const unit = line.startsWith('c1') ? (line === 'c1.units' ? ' MWh' : ' KVA') : '';
+  const money = !line.startsWith('c1');
+  const steps = T.steps.map((s, i) => `<div class="step"><div class="h"><span>${esc(s.label)}</span><span class="n">${money ? '₹' : ''}${inr(s.v)}${unit}</span></div><div class="src">${esc(s.src || '')}</div>${s.detail && s.detail.length ? `<details><summary>${s.detail.length} source rows</summary><table><tbody>${s.detail.map(d => `<tr><td>${esc(d.label)}</td><td class="n">${inr(d.v)}</td></tr>`).join('')}</tbody></table></details>` : ''}</div>`).join('');
+  const f = ST.M.filed.div[id]; const fv = f ? (line.startsWith('c1') ? f.c1[line.slice(3)] : f.c2[line]) : null;
+  return `${chain}${steps}<div class="step" style="border-color:var(--slab)"><div class="h"><span>Figure in the cost sheet</span><span class="n">${money ? '₹' : ''}${inr(T.value)}${unit}</span></div>${money ? `<div class="src">= ₹${lakh(T.value)} lakh${T.memoLast ? ' · the last step is a memo, not added' : ''}</div>` : ''}${ST.M.fy === '2025-26' && fv != null ? `<div class="src">Filed working: ${money ? '₹' : ''}${inr(fv)}${unit} · difference ${inr((T.value || 0) - fv)}</div>` : ''}</div>`;
+}
+function openTrace(level, id, line) {
+  const R = ST.R;
+  const name = level === 'company' ? 'Company' : id;
+  $('#dtitle').textContent = name + ' — ' + (line.startsWith('c1') ? ({ 'c1.inst': 'Installed capacity', 'c1.enh': 'Capacity enhanced', 'c1.tot': 'Total available capacity', 'c1.units': 'Services (units)' })[line] : G.lineName(line));
+  $('#dbody').innerHTML = traceHTML(level, id, line);
+  const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+  for (const a of $('#dbody').querySelectorAll('[data-tr]')) a.onclick = e => { e.preventDefault(); const [l, i, ln] = a.dataset.tr.split('|'); openTrace(l, i || null, ln); };
+  $('#dclose').focus();
+}
+$('#dclose').onclick = () => { const d = $('#drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#dclose').click(); });
+
+function renderTrace() {
+  const R = ST.R; const M = ST.M;
+  const sel = ST.traceSel || { level: 'div', id: R.state.circles[0].divs[0], line: 'emp' };
+  ST.traceSel = sel;
+  const lines = [['c1.inst', 'C-1 Installed capacity'], ['c1.enh', 'C-1 Capacity enhanced'], ['c1.tot', 'C-1 Total capacity'], ['c1.units', 'C-1 Services (units)'], ...G.LINES.filter(l => traceable.has(l[0])).map(l => [l[0], 'C-2 ' + l[1] + '. ' + l[2]])];
+  const entities = sel.level === 'company' ? [] : sel.level === 'circle' ? R.state.circles.map(c => c.name) : R.state.divList;
+  const tabs = [['heads', 'TB head mapping'], ['bases', 'Allocation bases'], ['ehv', 'EHV lists'], ['cap', 'Capacity & units mapping'], ['diff', 'System vs filed']];
+  $('#main').innerHTML = `<h2>Tracing &amp; mapping</h2>
+  <div class="card"><h3>Trace a figure</h3><div class="row" style="margin:10px 0">
+   <select id="tL" aria-label="Level">${[['div', 'Division'], ['circle', 'Circle'], ['company', 'Company']].map(([k, l]) => `<option value="${k}" ${sel.level === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+   ${entities.length ? `<select id="tE" aria-label="Entity">${entities.map(e => `<option ${e === sel.id ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select>` : ''}
+   <select id="tLn" aria-label="Figure">${lines.map(([k, l]) => `<option value="${k}" ${sel.line === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+   <div id="tOut">${traceHTML(sel.level, sel.id, sel.line)}</div></div>
+  <div class="card"><div class="row"><div class="seg" role="group" aria-label="Mapping view">${tabs.map(([k, l]) => `<button data-mt="${k}" aria-pressed="${ST.mapTab === k}">${l}</button>`).join('')}</div><span class="sp"></span><input type="search" id="mFilter" placeholder="Filter…" value="${esc(ST.filter)}" aria-label="Filter rows"></div><div id="mOut" style="margin-top:12px">${mapView()}</div></div>`;
+  $('#tL').onchange = e => { sel.level = e.target.value; sel.id = sel.level === 'company' ? null : sel.level === 'circle' ? R.state.circles[0].name : R.state.divList[0]; renderTrace(); };
+  if ($('#tE')) $('#tE').onchange = e => { sel.id = e.target.value; renderTrace(); };
+  $('#tLn').onchange = e => { sel.line = e.target.value; renderTrace(); };
+  for (const a of $('#tOut').querySelectorAll('[data-tr]')) a.onclick = e => { e.preventDefault(); const [l, i, ln] = a.dataset.tr.split('|'); ST.traceSel = { level: l, id: i || null, line: ln }; renderTrace(); };
+  for (const b of document.querySelectorAll('[data-mt]')) b.onclick = () => { ST.mapTab = b.dataset.mt; renderTrace(); };
+  $('#mFilter').oninput = e => { ST.filter = e.target.value; $('#mOut').innerHTML = mapView(); };
+}
+function mapView() {
+  const R = ST.R, M = ST.M, s = R.state; const q = ST.filter.toLowerCase(); const hit = t => !q || String(t).toLowerCase().includes(q);
+  const where = { rev61: 'Line 26 Net sales', rev62: 'Line 26 Net sales', rm: 'Line 6 R&M (LV) / Line 12 (EHV); HO → Line 21; SLDC & circle → Line 11', util: 'Line 2 Utilities (LV) / Line 12 (EHV bills)', dexp: 'Line 4 Direct expenses', emp: 'Line 3 Employees (LV) / Line 12 (EHV salary); HO → Line 21; SLDC & circle → Line 11', opoh: 'Line 11 Other OH (LV) / Line 12 (EHV); HO → Line 21', dep: 'Line 10 Depreciation (LV) / Line 12 (EHV); HO → Line 21', fin: 'HO → Line 24 Finance; division, circle, SLDC → Line 11 / 12', nci: 'D-2 income not in cost', nce: 'D-2 expense not in cost' };
+  if (ST.mapTab === 'heads') {
+    const tot = {}; for (const loc of Object.keys(s.TB)) for (const [h, v] of Object.entries(s.TB[loc])) tot[h] = (tot[h] || 0) + v[2];
+    const pool = { 75840: 'HO: gratuity pool (debit)', 75862: 'HO: gratuity pool (debit)', 75740: 'HO: gratuity pool', 75900: 'HO: capitalisation pool', 75419: ST.settings.incentiveInPool ? 'HO: pooled' : 'HO: stays in HO salary', 63300: 'Grant: HO credit shared on depreciation', 74103: 'Mapped to R&M' };
+    const rows = Object.entries(M.tbMap).filter(([h, m]) => hit(h + ' ' + m[1] + ' ' + m[0])).sort((a, b) => +a[0] - +b[0]);
+    return `<p class="small muted">${rows.length} heads. Balances are company totals from the loaded TB (all locations).</p><div class="scroll" style="max-height:560px"><table><thead><tr><th>Head</th><th>Description</th><th>Costing head</th><th>Goes to</th><th class="n">TB closing ₹</th></tr></thead><tbody>${rows.map(([h, m]) => { const k = G.norm(m[0]); const key = ({ REVENUEFROMOPERATIONS: 'rev61', OTHEROPERATINGINCOME: 'rev62', COSTOFREPAIRSMAINTENANCEDIRECT: 'rm', COSTOFUTILITIESCONSUMEDSPECIFYDETAILSASPER2B: 'util', COSTOFDIRECTEMPLOYEESDIRECTEXPENSES: 'emp', COSTOFOTHERPRODUCTIONOVERHEADS: 'opoh', COSTOFDEPRECIATIONORAMORTIZATIONDIRECT: 'dep', COSTOFFINANCECHARGES: 'fin', NONCOSTINCOME: 'nci', NONCOSTEXPENSE: 'nce' })[k]; return `<tr><td>${esc(h)}</td><td>${esc(m[1])}</td><td>${esc(m[0] || '—')}</td><td class="small">${esc(pool[h] ? pool[h] + '; ' : '')}${esc(where[key] || '—')}</td><td class="n">${inr(tot[h] || 0)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  if (ST.mapTab === 'bases') {
+    const rows = s.divList.filter(hit);
+    return `<p class="small muted">Bases used to share costs. NAV = TB group 10 + group 12. EHV figures from the asset register. LV NAV basis: ${ST.settings.lvNav === 'filed' ? 'typed values from the filed working' : 'TB NAV − EHV NAV'}.</p><div class="scroll" style="max-height:560px"><table><thead><tr><th>Division</th><th class="n">GFA ₹ Cr</th><th class="n">EHV GFA</th><th class="n">Total NAV</th><th class="n">EHV NAV</th><th class="n">LV NAV used</th><th class="n">HO share %</th><th class="n">SLDC share %</th><th class="n">EHV pool share %</th><th class="n">Salary basis %</th></tr></thead><tbody>${rows.map(d => { const x = s.D[d]; return `<tr><td>${esc(d)}</td><td class="n">${cr(x.J3)}</td><td class="n">${cr(x.AA3)}</td><td class="n">${cr(x.J1)}</td><td class="n">${cr(x.AA1)}</td><td class="n">${cr(x.lvNav)}</td><td class="n">${(x.hoShare * 100).toFixed(3)}</td><td class="n">${(x.slShareCost * 100).toFixed(3)}</td><td class="n">${(x.ispShare * 100).toFixed(3)}</td><td class="n">${(x.J.emp / s.G3 * 100).toFixed(3)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  if (ST.mapTab === 'ehv') {
+    const rows = s.divList.filter(hit);
+    return `<p class="small muted">Specific EHV figures per division: sub-stations from the asset register (GFA, NAV, depreciation), payroll locations (salary) and electricity bills (utilities).</p><div class="scroll" style="max-height:560px"><table><thead><tr><th>Division</th><th class="n">EHV S/S</th><th class="n">EHV GFA ₹</th><th class="n">EHV NAV ₹</th><th class="n">EHV dep ₹</th><th class="n">Payroll locations</th><th class="n">EHV salary ₹</th><th class="n">Bills</th><th class="n">EHV utilities ₹</th></tr></thead><tbody>${rows.map(d => { const e = s.ehv[d]; return `<tr><td>${esc(d)}<details><summary>list</summary><div class="small">${e.assets.map(a => esc(a.code + ' ' + a.name)).join('<br>')}<hr>${e.pay.map(p => esc(p.loc + ' ' + p.org)).join('<br>')}</div></details></td><td class="n">${e.assets.length}</td><td class="n">${inr(e.gfa)}</td><td class="n">${inr(e.nav)}</td><td class="n">${inr(e.dep)}</td><td class="n">${e.pay.length}</td><td class="n">${inr(e.sal)}</td><td class="n">${e.bills.length}</td><td class="n">${inr(e.util)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  if (ST.mapTab === 'cap') {
+    const rows = M.capAlias.filter(a => hit(a.circle + a.div + a.master));
+    const cap = {}; if (ST.X.capacity) for (const [c, d, k] of ST.X.capacity.rows) cap[c + '|' + d] = k;
+    return `<div class="scroll" style="max-height:560px"><table><thead><tr><th>Capacity file circle</th><th>Capacity file division</th><th>Mapped to</th><th class="n">KVA</th><th class="n">Last year closing (installed)</th><th>Units column used</th></tr></thead><tbody>${rows.map(a => `<tr><td>${esc(a.circle)}</td><td>${esc(a.div)}</td><td>${esc(a.master)}</td><td class="n">${inr(cap[a.circle + '|' + a.div] || 0)}</td><td class="n">${inr(M.priorCap[a.master] || 0)}</td><td>${esc(s.unitNames[a.master] || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  if (ST.mapTab === 'diff') {
+    const ks = ['util', 'emp', 'rm', 'dep', 'ooh', 'isp', 'adm', 'fin', 'nsr', 'margin'];
+    const rows = s.divList.filter(hit);
+    return `<div class="note"><b>Why some divisions differ from the filed working.</b><ul>${M.filedNotes.map(n => `<li>${esc(n)}</li>`).join('')}<li>Formula errors found in the filed circle files (the system uses the correct formula):<ul>${M.filedIssues.map(i => `<li>${esc(i.circle)} — ${esc(i.div)}: ${esc(i.what)}; filed formula <code>${esc(i.formula)}</code></li>`).join('')}</ul></li></ul></div><div class="scroll" style="max-height:560px;margin-top:10px"><table><thead><tr><th>Division</th>${ks.map(k => `<th class="n">${esc(G.lineName(k).replace(/^\d+\. /, ''))}</th>`).join('')}</tr></thead><tbody>${rows.map(d => { const a = R.out.div[d].c2, f = M.filed.div[d].c2; return `<tr><td>${esc(d)}</td>${ks.map(k => { const v = Math.round(((a[k] || 0) - (f[k] || 0)) / 1e3) / 100; return `<td class="n ${Math.abs(v) < 0.01 ? 'muted' : ''}">${Math.abs(v) < 0.01 ? '0.00' : inr(v, 2)}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div><p class="small muted">₹ lakhs, system minus filed.</p>`;
+  }
+  return '';
+}
+
+// ---------------- MIS ----------------
+function renderMIS() {
+  const R = ST.R, M = ST.M; const C = R.out.company; const P = ST.M.prior.company; const pc2 = fin(Object.assign({}, P.c2));
+  const u = C.c1.units * 1000, pu = P.c1.units * 1000;
+  const lines = [['emp', 'Employees'], ['isp', 'Industry specific (EHV)'], ['dep', 'Depreciation'], ['rm', 'R&M'], ['fin', 'Finance (HO)'], ['ooh', 'Other overheads'], ['adm', 'Admin (HO)'], ['util', 'Utilities']];
+  const maxL = Math.max(...lines.map(([k]) => Math.max(C.c2[k], pc2[k] || 0)));
+  const comp = lines.map(([k, l]) => `<div class="b"><span>${l}</span><div class="t"><i style="width:${(C.c2[k] / maxL * 100).toFixed(1)}%"></i><i class="p" style="width:${((pc2[k] || 0) / maxL * 100).toFixed(1)}%"></i></div><span class="n small">₹${cr(C.c2[k])} Cr · ${(C.c2[k] / C.c2.cos * 100).toFixed(1)}%</span></div>`).join('');
+  const circ = R.state.circles.map(c => { const o = R.out.circle[c.name]; return { n: c.name.replace(/ Trans Circle| Circle/, ''), cu: o.c2.cos / (o.c1.units * 1000), mu: o.c2.margin / (o.c1.units * 1000), o }; }).sort((a, b) => b.cu - a.cu);
+  const maxC = Math.max(...circ.map(c => c.cu));
+  const circBars = circ.map(c => `<div class="b"><span>${esc(c.n)}</span><div class="t"><i class="${c.cu === maxC ? 'y' : ''}" style="width:${(c.cu / maxC * 100).toFixed(1)}%"></i></div><span class="n small">₹${c.cu.toFixed(3)}/kWh · margin ₹${c.mu.toFixed(3)}</span></div>`).join('');
+  const divs = R.state.divList.map(d => { const o = R.out.div[d], p = M.prior.div[d]; const pcos = p ? fin(Object.assign({}, p.c2)).cos : 0; const uu = o.c1.units * 1000; return { d, c: R.state.circles.find(c => c.divs.includes(d)).short, cos: o.c2.cos, cosu: uu ? o.c2.cos / uu : 0, marg: o.c2.margin, mu: uu ? o.c2.margin / uu : 0, yoy: pcos ? (o.c2.cos / pcos - 1) * 100 : 0, ehv: o.c2.cos ? o.c2.isp / o.c2.cos * 100 : 0, units: o.c1.units / 1000, cap: o.c1.tot }; });
+  const sk = ST.sort.k, sd = ST.sort.d; divs.sort((a, b) => (a[sk] > b[sk] ? 1 : a[sk] < b[sk] ? -1 : 0) * sd);
+  const cols = [['d', 'Division'], ['c', 'Circle'], ['units', 'Units MU'], ['cos', 'Cost of sales ₹ Cr'], ['cosu', '₹/kWh'], ['marg', 'Margin ₹ Cr'], ['mu', 'Margin ₹/kWh'], ['yoy', 'Cost YoY %'], ['ehv', 'Industry specific % of cost']];
+  const cell = (r, k) => k === 'd' || k === 'c' ? esc(r[k]) : k === 'cos' || k === 'marg' ? cr(r[k]) : k === 'cosu' || k === 'mu' ? r[k].toFixed(4) : k === 'units' ? inr(r[k], 2) : r[k].toFixed(1);
+  const ehvP = R.state.P;
+  const pool = [['EHV salary', ehvP.emp], ['EHV depreciation (net of grant)', ehvP.depNet], ['EHV R&M', ehvP.rm], ['EHV other OH', ehvP.opoh], ['Circle office EHV share', ehvP.circle], ['EHV utilities', ehvP.util], ['EHV finance', ehvP.fin]];
+  const maxP = Math.max(...pool.map(p => p[1]));
+  $('#main').innerHTML = `<h2>MIS — company as a whole</h2>
+  <div class="kpis"><div class="kpi slab"><span>Margin</span><b>₹${cr(C.c2.margin)} Cr</b><span>${((C.c2.margin / C.c2.nsr) * 100).toFixed(1)}% of net sales · last year ₹${cr(pc2.margin)} Cr</span></div>
+  <div class="kpi"><span>Cost per unit</span><b>₹${(C.c2.cos / u).toFixed(4)}</b><span>last year ₹${(pc2.cos / pu).toFixed(4)} (${(((C.c2.cos / u) / (pc2.cos / pu) - 1) * 100).toFixed(1)}%)</span></div>
+  <div class="kpi"><span>Net sales per unit</span><b>₹${(C.c2.nsr / u).toFixed(4)}</b><span>last year ₹${(pc2.nsr / pu).toFixed(4)}</span></div>
+  <div class="kpi"><span>Units transmitted</span><b>${inr(C.c1.units / 1000, 2)} MU</b><span>${(((C.c1.units / P.c1.units) - 1) * 100).toFixed(1)}% vs last year</span></div>
+  <div class="kpi"><span>Capacity</span><b>${inr(C.c1.tot / 1000, 0)} MVA</b><span>+${inr(C.c1.enh / 1000, 0)} MVA this year</span></div></div>
+  <div class="grid2"><div class="card"><h3>Where the cost goes</h3><p class="small muted">Black bar this year, grey line last year.</p><div class="bars">${comp}</div></div>
+  <div class="card"><h3>Cost per unit by circle</h3><p class="small muted">Highest cost circle in yellow.</p><div class="bars">${circBars}</div></div></div>
+  <div class="grid2"><div class="card"><h3>EHV pool (Industry specific) — ₹${cr(ehvP.total)} Cr</h3><div class="bars">${pool.map(([l, v]) => `<div class="b"><span>${l}</span><div class="t"><i style="width:${(v / maxP * 100).toFixed(1)}%"></i></div><span class="n small">₹${cr(v)} Cr</span></div>`).join('')}</div></div>
+  <div class="card"><h3>Line-by-line change</h3><table><thead><tr><th>Line</th><th class="n">This year ₹ Cr</th><th class="n">Last year ₹ Cr</th><th class="n">Change %</th></tr></thead><tbody>${['util', 'emp', 'rm', 'dep', 'ooh', 'isp', 'adm', 'fin', 'cos', 'nsr', 'margin'].map(k => `<tr class="${['cos', 'margin'].includes(k) ? 'tot' : ''}"><td>${esc(G.lineName(k).replace(/^\d+\. /, ''))}</td><td class="n">${cr(C.c2[k])}</td><td class="n">${cr(pc2[k])}</td><td class="n">${pc2[k] ? ((C.c2[k] / pc2[k] - 1) * 100).toFixed(1) : '—'}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><div class="row"><h3>Division league table</h3><span class="sp"></span><span class="small muted">Click a heading to sort</span></div><div class="scroll" style="max-height:620px"><table><thead><tr>${cols.map(([k, l]) => `<th class="${k === 'd' || k === 'c' ? '' : 'n'}"><button data-sort="${k}" style="min-height:0;border:0;background:none;padding:0;color:inherit;font:inherit">${l}${sk === k ? (sd > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead><tbody>${divs.map(r => `<tr>${cols.map(([k]) => `<td class="${k === 'd' || k === 'c' ? '' : 'n'}">${cell(r, k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  for (const b of document.querySelectorAll('[data-sort]')) b.onclick = () => { const k = b.dataset.sort; ST.sort = { k, d: ST.sort.k === k ? -ST.sort.d : -1 }; renderMIS(); };
+}
+
+// ---------------- Inputs & checks ----------------
+function renderInputs() {
+  const X = ST.X || {}; const R = ST.R; const M = ST.M;
+  const cards = G.FILES.map(f => { const x = X[f.key]; const p = ST.pending[f.key]; const name = (X.meta && X.meta.files && X.meta.files[f.key]) || '—';
+    return `<div class="file"><div class="row"><b>${esc(f.label)}</b><span class="sp"></span><span class="pill">${esc(f.used)}</span></div><div class="small muted">${esc(f.hint)}</div><div class="st"><span class="dot ${x ? 'ok' : 'error'}"></span>${x ? 'In use: ' + esc(name) + (x.rows ? ' · ' + inr(x.rows.length) + ' grouped rows' : '') + (x.sheet ? ' · sheet ' + esc(x.sheet) : '') : 'Not loaded'}</div>${p ? `<div class="st"><span class="dot warn"></span>Ready to use: ${esc(p.name)}</div>` : ''}<label class="small">Replace with: <input type="file" data-key="${f.key}" accept=".xlsx,.xlsb,.xls,.xlsm"></label></div>`; }).join('');
+  const checks = R ? R.checks : [];
+  const order = { error: 0, warn: 1, ok: 2, info: 3 };
+  const chk = checks.slice().sort((a, b) => order[a.level] - order[b.level]).map(c => `<tr><td><span class="dot ${c.level}"></span>${esc(c.level)}</td><td>${esc(c.area)}</td><td>${esc(c.msg)}</td></tr>`).join('');
+  const cnt = l => checks.filter(c => c.level === l).length;
+  $('#main').innerHTML = `<h2>Inputs &amp; checks</h2>
+  <div class="kpis"><div class="kpi slab"><span>Data in use</span><b style="font-size:16px;white-space:normal">${esc(ST.srcNote)}</b></div><div class="kpi"><span>Errors</span><b>${cnt('error')}</b></div><div class="kpi"><span>Warnings</span><b>${cnt('warn')}</b></div><div class="kpi"><span>Passed checks</span><b>${cnt('ok')}</b></div></div>
+  <div class="card"><h3>Upload the 8 base files</h3><p class="small muted">Drop all eight here, or replace one at a time. Files are read in your browser; nothing is sent anywhere. One-time data (circles, divisions, codes, head mapping, EHV lists, last year's figures) comes from the masters.</p>
+  <div class="drop" id="drop">Drop Excel files here — the system recognises each file from its sheets and headings</div>
+  <div class="files">${cards}</div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="btnRun" ${Object.keys(ST.pending).length ? '' : 'disabled'}>Read files and recompute</button><button id="btnReset">Go back to the FY ${esc(M.fy)} base files</button><button id="btnShare" class="${ST.src === 'uploaded' && (!MODE.server || MODE.role === 'admin') ? '' : 'hide'}">Save this run for everyone</button><span class="small muted" id="saveMsg"></span></div>
+  <p class="small muted" id="runMsg"></p></div>
+  <div class="card"><h3>Checks</h3><div class="scroll" style="max-height:520px"><table><thead><tr><th>Status</th><th>Area</th><th>Detail</th></tr></thead><tbody>${chk || '<tr><td colspan="3">No checks yet.</td></tr>'}</tbody></table></div></div>`;
+  for (const inp of document.querySelectorAll('input[type=file][data-key]')) inp.onchange = () => { if (inp.files[0]) { ST.pending[inp.dataset.key] = inp.files[0]; renderInputs(); } };
+  const drop = $('#drop');
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); }; drop.ondragleave = () => drop.classList.remove('on');
+  drop.ondrop = async e => { e.preventDefault(); drop.classList.remove('on'); await guessFiles([...e.dataTransfer.files]); renderInputs(); };
+  $('#btnRun').onclick = processPending;
+  $('#btnReset').onclick = async () => { try { localStorage.removeItem('getco.extract'); } catch (e) {} ST.X = await getJSON('extract'); ST.src = 'bundled'; ST.srcNote = 'FY ' + M.fy + ' base files (QTR-4 With EHV V.3)'; ST.pending = {}; run(); renderInputs(); };
+  $('#btnShare').onclick = saveShared;
+}
+async function readWb(file, opts = {}) { const buf = await file.arrayBuffer(); return XLSX.read(buf, Object.assign({ type: 'array', dense: true, cellFormula: false, cellHTML: false, cellText: false }, opts)); }
+async function guessFiles(files) {
+  for (const f of files) {
+    const n = f.name.toLowerCase(); let k = null;
+    if (/trial balance|^circle trial/.test(n)) k = 'tb'; else if (/capacity/.test(n)) k = 'capacity'; else if (/energy unit/.test(n)) k = 'units'; else if (/salary/.test(n)) k = 'payroll';
+    else if (/acc\.? ?dep|asset register/.test(n)) k = 'assets'; else if (/ss location/.test(n)) k = 'ssreport'; else if (/rpt/.test(n)) k = 'rpt'; else if (/balance ?sheet|profit and loss|p&l/.test(n)) k = 'pl';
+    if (k) ST.pending[k] = f;
+  }
+}
+async function processPending() {
+  const msg = $('#runMsg'); const X = JSON.parse(JSON.stringify(ST.X)); X.meta = X.meta || { files: {} }; X.meta.files = Object.assign({}, X.meta.files);
+  try {
+    for (const [k, f] of Object.entries(ST.pending)) {
+      busy('Reading ' + f.name + '…'); msg.textContent = 'Reading ' + f.name + '…';
+      await new Promise(r => setTimeout(r, 30));
+      const wb = await readWb(f, k === 'pl' ? { sheets: ['P&L Ind AS'] } : {});
+      X[k] = G.parsers[k](XLSX, wb, ST.M); X.meta.files[k] = f.name;
+    }
+    X.meta.parsedAt = new Date().toISOString();
+    ST.X = X; ST.src = 'uploaded'; ST.srcNote = 'Your upload of ' + new Date(X.meta.parsedAt).toLocaleString('en-IN'); ST.pending = {};
+    try { localStorage.setItem('getco.extract', JSON.stringify(X)); } catch (e) {}
+    busy('Computing…'); await new Promise(r => setTimeout(r, 30)); run(); busy(); renderInputs();
+    $('#runMsg').textContent = 'Done. All parts recomputed from the files you uploaded.';
+  } catch (e) { busy(); msg.textContent = 'Stopped: ' + e.message; }
+}
+
+// ---------------- Masters & settings ----------------
+function renderMasters() {
+  const M = ST.M; const s = ST.settings;
+  const opt = (k, v, l) => `<label class="row small" style="margin:4px 0"><input type="radio" name="${k}" value="${v}" ${s[k] === v ? 'checked' : ''}> ${l}</label>`;
+  const chkb = (k, l) => `<label class="row small" style="margin:4px 0"><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}> ${l}</label>`;
+  $('#main').innerHTML = `<h2>Masters &amp; settings</h2>
+  <div class="grid2"><div class="card"><h3>Settings</h3>
+   <p class="small"><b>LV NAV used for sharing SLDC cost and the EHV pool</b></p>${opt('lvNav', 'filed', 'Typed LV NAV from the filed FY 2025-26 working (reproduces the filed annexure)')}${opt('lvNav', 'derived', 'TB NAV minus EHV NAV from the asset register (fully from the 8 files)')}
+   <p class="small"><b>EHV share of grant 63300</b></p>${opt('grantFormula', 'filed', 'As in the filed working: (division depreciation ÷ total) × EHV depreciation')}${opt('grantFormula', 'corrected', 'Division grant × EHV depreciation ÷ division depreciation')}
+   <p class="small"><b>Gratuity pool and EHV lists</b></p>${chkb('incentiveInPool', 'Put HO incentive 75419 in the gratuity pool (filed working: not pooled)')}${chkb('autoNewEhvAssets', 'Add new 132 KV+ sub-stations from the SS Location Report to EHV')}${chkb('autoNewEhvPayroll', 'Treat payroll locations named 132/220/400 KV but not in the EHV list as EHV')}${chkb('autoNewEhvUtil', 'Treat electricity bills named 132/220/400 KV but not in the EHV list as EHV')}
+   <p class="small muted">Settings are remembered in this browser and recompute everything at once.</p></div>
+   <div class="card"><h3>One-time data held by the system</h3><table><tbody>
+   <tr><td>Circles</td><td class="n">${M.circles.length}</td></tr><tr><td>O&amp;M divisions</td><td class="n">${M.circles.reduce((a, c) => a + c.divs.length, 0)}</td></tr>
+   <tr><td>Construction divisions (non-cost)</td><td class="n">${M.locations.filter(l => l.type === 'CONST').length}</td></tr><tr><td>TB heads mapped</td><td class="n">${Object.keys(M.tbMap).length}</td></tr>
+   <tr><td>EHV sub-stations (asset codes)</td><td class="n">${M.ehvAssets.length}</td></tr><tr><td>EHV payroll locations</td><td class="n">${M.ehvPayroll.length}</td></tr><tr><td>EHV electricity bill names</td><td class="n">${M.rptEhvSS.length}</td></tr>
+   <tr><td>Capacity file names mapped</td><td class="n">${M.capAlias.length}</td></tr><tr><td>Last year's figures (C-1, C-2, D-2)</td><td>FY ${esc(M.prevFy)}</td></tr></tbody></table>
+   <p class="small muted">Source of circle and division codes: GETCO Circle &amp; Division.xlsx. Bundled base files: ${Object.values(M.bundled.files).map(esc).join('; ')}.</p></div></div>
+  <div class="card"><h3>Circles and divisions</h3><div class="scroll"><table><thead><tr><th>Circle</th><th class="n">Code</th><th>Divisions (TB location)</th></tr></thead><tbody>${M.circles.map(c => `<tr><td>${esc(c.name)}</td><td class="n">${c.code}</td><td class="small">${c.divs.map(d => esc(d) + ' (' + (M.locations.find(l => l.name === d) || {}).loc + ')').join(', ')}</td></tr>`).join('')}<tr><td>Head office / SLDC</td><td class="n">995 / 997</td><td class="small">Shared to divisions</td></tr></tbody></table></div></div>`;
+  for (const r of document.querySelectorAll('input[type=radio]')) r.onchange = () => { s[r.name] = r.value; saveSettings(); };
+  for (const c of document.querySelectorAll('input[data-set]')) c.onchange = () => { s[c.dataset.set] = c.checked; saveSettings(); };
+}
+function saveSettings() { try { localStorage.setItem('getco.settings', JSON.stringify(ST.settings)); } catch (e) {} run(); }
+
+// ---------------- exports ----------------
+let downloads = null;
+const plainDownload = { save: async ({ filename, data }) => { const blob = data instanceof Blob ? data : new Blob([data]); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); return { status: 'saved' }; } };
+(async () => { try { downloads = await useCap('downloads'); } catch (e) {} if (!downloads && !/claude\.ai|claudeusercontent/.test(location.hostname)) downloads = plainDownload; if (downloads) { $('#btnXlsx').classList.remove('hide'); $('#btnPdf').classList.remove('hide'); } })();
+$('#btnLogout').onclick = async () => { try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {} location.href = '/login.html'; };
+function c2Rows(o, p) { const units = o.c1.units, pu = p ? p.c1.units : 0; return G.LINES.map(([k, no, nm]) => [no, nm, +(o.c2[k] / 1e5).toFixed(2), units ? +(o.c2[k] / (units * 1000)).toFixed(4) : 0, p ? +((p.c2[k] || 0) / 1e5).toFixed(2) : '', p && pu ? +((p.c2[k] || 0) / (pu * 1000)).toFixed(4) : '']); }
+function priorOf(level, id) { const p = ST.M.prior; const x = level === 'company' ? p.company : level === 'circle' ? p.circle[id] : p.div[id]; if (!x) return null; return { c1: x.c1, c2: fin(Object.assign({}, x.c2)) }; }
+function c1Rows(o, p) { return [['(a) Installed Capacity', 'KVA', o.c1.inst, p ? p.c1.inst : ''], ['(b) Capacity enhanced during the year', 'KVA', o.c1.enh, p ? p.c1.enh : ''], ['(c) Total available Capacity', 'KVA', o.c1.tot, p ? p.c1.inst + p.c1.enh : ''], ['2(b) Services under contractual arrangements', 'MUs (kWh)', +(o.c1.units / 1000).toFixed(3), p ? +(p.c1.units / 1000).toFixed(3) : ''], ['2(d) Total Services', 'MUs (kWh)', +(o.c1.units / 1000).toFixed(3), p ? +(p.c1.units / 1000).toFixed(3) : ''], ['7(c) Total Services Rendered', 'MUs (kWh)', +(o.c1.units / 1000).toFixed(3), p ? +(p.c1.units / 1000).toFixed(3) : '']]; }
+async function exportXlsx() {
+  const R = ST.R, M = ST.M, wb = XLSX.utils.book_new(); const co = R.out.company, pco = priorOf('company');
+  const add = (name, aoa, w) => { const ws = XLSX.utils.aoa_to_sheet(aoa); if (w) ws['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31)); };
+  add('C-1 Company', [[M.company], ['C-1. QUANTITATIVE INFORMATION — FY ' + M.fy], ['Particulars', 'Unit', 'Current Year ' + M.fy, 'Previous Year ' + M.prevFy], ...c1Rows(co, pco)], [48, 12, 18, 18]);
+  add('C-2 Company', [[M.company], ['C-2. ABRIDGED COST STATEMENT — FY ' + M.fy + ' (₹ lakhs; rate in ₹/kWh)'], ['Sr', 'Particulars', 'Current Year', 'Rate/unit', 'Previous Year', 'Rate/unit'], ...c2Rows(co, pco)], [5, 52, 14, 10, 14, 10]);
+  const d = R.d2, P = M.d2prior; const L = v => +((v || 0) / 1e5).toFixed(2);
+  add('D-2 Company', [[M.company], ['D-2. PROFIT RECONCILIATION — FY ' + M.fy + ' (₹ lakhs)'], ['Sr', 'Particulars', 'Current Year', 'Previous Year'], [1, 'Profit or Loss as per Cost Accounts', L(d.costProfit), L(P.margin)], [2, 'Add: Incomes not considered in cost accounts', L(d.income), L(P.income)], [3, 'Less: Expenses not considered in cost accounts', L(d.expense), L(P.expense)], [4, 'Difference in valuation of stock', 0, 0], [5, 'Other adjustments', L(d.other), 0], [6, 'Profit or Loss as per Financial Accounts', L(d.financial), L(P.pl)], [], ['Detail', 'Item', '₹'], ...d.incomeItems.map(i => ['Income', i.label, Math.round(i.v)]), ...d.expenseItems.map(i => ['Expense', i.label, Math.round(i.v)])], [8, 60, 16, 16]);
+  const ks = ['util', 'emp', 'dexp', 'rm', 'dep', 'ooh', 'isp', 'total', 'adm', 'fin', 'cos', 'nsr', 'margin'];
+  const hdr = ['Circle', 'Division', 'Units MU', 'Installed KVA', 'Enhanced KVA', 'Total KVA', ...ks.map(k => G.lineName(k))];
+  add('Division-wise', [hdr, ...R.state.circles.flatMap(c => c.divs.map(dv => { const o = R.out.div[dv]; return [c.name, dv, +(o.c1.units / 1000).toFixed(3), o.c1.inst, o.c1.enh, o.c1.tot, ...ks.map(k => Math.round(o.c2[k]))]; }))], [22, 28, 10, 12, 12, 12]);
+  add('Circle-wise', [['Circle', 'Units MU', 'Installed KVA', 'Enhanced KVA', 'Total KVA', ...ks.map(k => G.lineName(k))], ...R.state.circles.map(c => { const o = R.out.circle[c.name]; return [c.name, +(o.c1.units / 1000).toFixed(3), o.c1.inst, o.c1.enh, o.c1.tot, ...ks.map(k => Math.round(o.c2[k]))]; })], [24]);
+  const tr = [['Division', 'Line', 'Step', 'Amount ₹', 'Source / basis']];
+  for (const dv of R.state.divList) for (const ln of ['util', 'emp', 'rm', 'dep', 'ooh', 'isp', 'adm', 'fin', 'nsr']) { const T = G.trace(R, 'div', dv, ln); for (const s of T.steps) tr.push([dv, G.lineName(ln), s.label, Math.round(s.v), s.src || '']); tr.push([dv, G.lineName(ln), '= cost sheet figure', Math.round(T.value), '']); }
+  add('Trace (workpaper)', tr, [26, 30, 50, 16, 70]);
+  const bases = [['Division', 'GFA', 'EHV GFA', 'Total NAV', 'EHV NAV', 'LV NAV used', 'EHV salary', 'EHV depreciation', 'EHV utilities', 'HO share', 'SLDC share', 'EHV pool share', 'Gratuity pool share', 'Grant LV', 'Grant EHV']];
+  for (const dv of R.state.divList) { const x = R.state.D[dv]; bases.push([dv, x.J3, x.AA3, x.J1, x.AA1, x.lvNav, x.AA9, x.AA11, x.AA7, x.hoShare, x.slShareCost, x.ispShare, x.AH8, x.grantLV, x.grantEHV].map(v => typeof v === 'number' ? +v.toFixed(6) : v)); }
+  add('Allocation bases', bases, [28]);
+  add('Checks', [['Status', 'Area', 'Detail'], ...R.checks.map(c => [c.level, c.area, c.msg])], [8, 16, 110]);
+  const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  try { await downloads.save({ filename: 'GETCO Cost Records C-1 C-2 D-2 FY ' + M.fy + '.xlsx', data: new Blob([data]) }); } catch (e) { if (e.code !== 'declined') alertMsg('Could not save the file: ' + (e.code || e.message)); }
+}
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
+async function exportPdf() {
+  try {
+    busy('Preparing PDF…');
+    if (!window.jspdf) {
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').catch(() => loadScript('https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'));
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js').catch(() => loadScript('https://unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'));
+    }
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+    const R = ST.R, M = ST.M; const co = R.out.company, pco = priorOf('company');
+    const head = t => { doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(M.company, 40, 40); doc.setFontSize(11); doc.text(t, 40, 58); doc.setFont('helvetica', 'normal'); };
+    const num = (v, d = 2) => (v === '' || v == null) ? '' : Number(v).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+    head('C-1. QUANTITATIVE INFORMATION — FY ' + M.fy);
+    doc.autoTable({ startY: 70, head: [['Particulars', 'Unit', 'Current Year', 'Previous Year']], body: c1Rows(co, pco).map(r => [r[0], r[1], num(r[2], r[1] === 'KVA' ? 0 : 3), num(r[3], r[1] === 'KVA' ? 0 : 3)]), styles: { fontSize: 9 }, columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' } } });
+    doc.addPage(); head('C-2. ABRIDGED COST STATEMENT — FY ' + M.fy + ' (Rs. lakhs; rate Rs./kWh)');
+    doc.autoTable({ startY: 70, head: [['Sr', 'Particulars', 'Current', 'Rate', 'Previous', 'Rate']], body: c2Rows(co, pco).map(r => [r[0], r[1], num(r[2]), num(r[3], 4), num(r[4]), num(r[5], 4)]), styles: { fontSize: 8 }, columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } } });
+    const d = R.d2, P = M.d2prior; const L = v => num((v || 0) / 1e5);
+    doc.addPage(); head('D-2. PROFIT RECONCILIATION — FY ' + M.fy + ' (Rs. lakhs)');
+    doc.autoTable({ startY: 70, head: [['Sr', 'Particulars', 'Current Year', 'Previous Year']], body: [[1, 'Profit or Loss as per Cost Accounts', L(d.costProfit), L(P.margin)], [2, 'Add: Incomes not considered in cost accounts', L(d.income), L(P.income)], [3, 'Less: Expenses not considered in cost accounts', L(d.expense), L(P.expense)], [4, 'Difference in valuation of stock', '0.00', '0.00'], [5, 'Other adjustments', L(d.other), '0.00'], [6, 'Profit or Loss as per Financial Accounts', L(d.financial), L(P.pl)]], styles: { fontSize: 9 }, columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' } } });
+    const blob = doc.output('blob'); busy();
+    await downloads.save({ filename: 'GETCO Annexure C-1 C-2 D-2 FY ' + M.fy + '.pdf', data: blob });
+  } catch (e) { busy(); if (e.code !== 'declined') alertMsg('Could not make the PDF: ' + (e.code || e.message)); }
+}
+function alertMsg(t) { const b = $('#busy'); b.textContent = t; b.classList.remove('hide'); setTimeout(() => b.classList.add('hide'), 5000); }
+$('#btnXlsx').onclick = exportXlsx; $('#btnPdf').onclick = exportPdf;
+
+boot();
+}
+</script>
+</body>
+</html>

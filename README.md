@@ -1,0 +1,26 @@
+# GETCO System — Cost Records (Part C-1, C-2, D-2)
+
+Upload 8 base Excel files and get the cost audit annexures **Part C-1, C-2 and D-2** at division, circle and company level, with full tracing of every figure and an MIS view.
+
+## The 8 base files
+1. Circle Trial Balance W_o Month End For The Year ….xlsb (final TB)
+2. Q4 Capacity.xlsx (sheet Mar-YY: Circle, Division, Rating)
+3. ENERGY UNIT WORKING.xlsx (UNITS sheet, Total Units upto Qtr-4)
+4. GETCO-Salary Data ….xls (payroll)
+5. ACC. DEP 12.xlsx (asset register)
+6. Asset SS Location Report ….xlsb (new sub-stations with voltage)
+7. 1.Revised RPT Details -Field Offices.xlsx (FINAL PRINTED version with the `working` sheet)
+8. Balancesheet-GETCO_….xlsx (sheet P&L Ind AS)
+
+Files are read in the browser. One-time data (circles, divisions, codes, TB head mapping, EHV lists, previous-year figures) is in `data/masters.json`.
+
+## Structure
+- `public/` — the app (`index.html`, `engine.js` = parsers + cost engine + trace, `login.html`)
+- `api/` — Vercel functions: password login (signed cookie, no database), protected data, shared latest run
+- `data/` — masters and the bundled FY 2025-26 extract (served only after sign-in)
+
+## Environment variables (Vercel)
+- `APP_PASSWORD` — admin login (upload, save run for everyone)
+- `VIEW_PASSWORD` — optional read-only login
+- `AUTH_SECRET` — long random string for signing the session cookie
+- `BLOB_READ_WRITE_TOKEN` — optional; private Vercel Blob store for the shared latest run

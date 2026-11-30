@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — GETCO Cost Records</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sub:light-dark(#4a5563,#a9b3bf);--line:light-dark(#e3e7ec,#26303a)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;padding:20px}
+.box{width:min(400px,100%);border:1px solid var(--line);border-radius:14px;padding:28px}
+.slab{background:#ffd84a;color:#101418;border-radius:10px;padding:12px 14px;margin-bottom:20px}
+.slab b{display:block;font-size:22px;font-weight:800}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+button{width:100%;margin-top:14px;min-height:44px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-weight:700;cursor:pointer}
+input:focus-visible,button:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+p{color:var(--sub);font-size:14px}
+#msg{color:#b42318;min-height:22px;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<form class="box" id="f">
+  <div class="slab"><b>GETCO Cost Records</b>Part C-1, C-2 and D-2</div>
+  <label for="pw">Password</label>
+  <input id="pw" type="password" autocomplete="current-password" required autofocus>
+  <button type="submit">Sign in</button>
+  <div id="msg" role="alert"></div>
+  <p>Admin password: upload files and save runs for everyone. Viewer password: read-only.</p>
+</form>
+<script>
+{
+  const f = document.getElementById('f'), msg = document.getElementById('msg');
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); msg.textContent = '';
+    try {
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ password: document.getElementById('pw').value }) });
+      if (r.ok) location.href = '/'; else msg.textContent = r.status === 401 ? 'Wrong password.' : 'Could not sign in (' + r.status + ').';
+    } catch (err) { msg.textContent = 'Could not reach the server.'; }
+  });
+}
+</script>
+</body>
+</html>

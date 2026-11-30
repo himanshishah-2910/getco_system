@@ -1,0 +1,8 @@
+{
+  "name": "getco-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GETCO cost records: Part C-1, C-2 and D-2 from 8 base Excel files, division, circle and company level, with tracing and MIS.",
+  "engines": { "node": "22.x" },
+  "dependencies": { "@vercel/blob": "2.9.0" }
+}

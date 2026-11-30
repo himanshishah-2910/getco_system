@@ -20,7 +20,7 @@ Files are read in the browser. One-time data (circles, divisions, codes, TB head
 - `data/` — masters and the bundled FY 2025-26 extract (served only after sign-in)
 
 ## Environment variables (Vercel)
-- `APP_PASSWORD` — admin login (upload, save run for everyone)
-- `VIEW_PASSWORD` — optional read-only login
+- `APP_USER` / `APP_PASSWORD` — admin login (upload, save run for everyone)
+- `VIEW_USER` / `VIEW_PASSWORD` — auditor login (read-only)
 - `AUTH_SECRET` — long random string for signing the session cookie
 - `BLOB_READ_WRITE_TOKEN` — optional; private Vercel Blob store for the shared latest run

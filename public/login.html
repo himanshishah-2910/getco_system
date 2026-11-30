@@ -23,11 +23,13 @@ p{color:var(--sub);font-size:14px}
 <body>
 <form class="box" id="f">
   <div class="slab"><b>GETCO Cost Records</b>Part C-1, C-2 and D-2</div>
-  <label for="pw">Password</label>
-  <input id="pw" type="password" autocomplete="current-password" required autofocus>
+  <label for="uid">User ID</label>
+  <input id="uid" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+  <label for="pw" style="margin-top:12px">Password</label>
+  <input id="pw" type="password" autocomplete="current-password" required>
   <button type="submit">Sign in</button>
   <div id="msg" role="alert"></div>
-  <p>Admin password: upload files and save runs for everyone. Viewer password: read-only.</p>
+  <p>Admin: upload files and save runs for everyone. Auditor: view and download only.</p>
 </form>
 <script>
 {
@@ -35,8 +37,8 @@ p{color:var(--sub);font-size:14px}
   f.addEventListener('submit', async e => {
     e.preventDefault(); msg.textContent = '';
     try {
-      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ password: document.getElementById('pw').value }) });
-      if (r.ok) location.href = '/'; else msg.textContent = r.status === 401 ? 'Wrong password.' : 'Could not sign in (' + r.status + ').';
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ username: document.getElementById('uid').value, password: document.getElementById('pw').value }) });
+      if (r.ok) location.href = '/'; else msg.textContent = r.status === 401 ? 'Wrong user ID or password.' : 'Could not sign in (' + r.status + ').';
     } catch (err) { msg.textContent = 'Could not reach the server.'; }
   });
 }

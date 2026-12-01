@@ -107,12 +107,15 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp
 const inr = (v, d = 0) => { if (v == null || isNaN(v)) return '—'; const s = Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); return (v < 0 ? '−' : '') + s; };
 const lakh = v => inr(Math.round((v || 0) / 1e3) / 100, 2);
 const cr = v => inr((v || 0) / 1e7, 2);
-const ST = { M: null, X: null, R: null, settings: { lvNav: 'filed', grantFormula: 'filed', incentiveInPool: false, autoNewEhvAssets: true, autoNewEhvPayroll: false, autoNewEhvUtil: false }, lvl: 'company', id: null, src: 'bundled', srcNote: '', pending: {}, sort: { k: 'cosu', d: -1 }, traceSel: null, mapTab: 'heads', filter: '' };
+const ST = { M: null, X: null, R: null, settings: { lvNav: 'filed', grantFormula: 'filed', incentiveInPool: false, autoNewEhvAssets: true, autoNewEhvPayroll: false, autoNewEhvUtil: false }, lvl: 'company', id: null, src: 'empty', srcNote: '', pending: {}, sort: { k: 'cosu', d: -1 }, traceSel: null, mapTab: 'heads', filter: '' };
 const busy = t => { const b = $('#busy'); if (t) { b.textContent = t; b.classList.remove('hide'); } else b.classList.add('hide'); };
 try { const s = JSON.parse(localStorage.getItem('getco.settings') || 'null'); if (s) Object.assign(ST.settings, s); } catch (e) {}
 
 // ---------------- data loading ----------------
 const MODE = { server: false, role: null, shared: false };
+const DATA_EPOCH = '2026-12-01-clear';
+const emptyX = () => ({ meta: { files: {} } });
+const missingFiles = X => G.FILES.filter(f => !(X && X[f.key])).map(f => f.label);
 async function getJSON(name) {
   if (MODE.server) { const r = await fetch('/api/data?f=' + name, { credentials: 'same-origin' }); if (r.status === 401) { location.href = '/login.html'; throw new Error('Please sign in'); } if (!r.ok) throw new Error('Could not load ' + name); return r.json(); }
   return fetch(name === 'masters' ? 'masters.json' : 'extract-2025-26.json').then(r => r.json());
@@ -128,8 +131,9 @@ async function detectMode() {
 async function boot() {
   try {
     if (!(await detectMode())) return;
-    const [m, x] = await Promise.all([getJSON('masters'), getJSON('extract')]);
-    ST.M = m; ST.X = x; ST.src = 'bundled'; ST.srcNote = 'FY ' + m.fy + ' base files (QTR-4 With EHV V.3)';
+    const m = await getJSON('masters');
+    ST.M = m; ST.X = emptyX(); ST.src = 'empty'; ST.srcNote = 'No data yet. Upload the 8 Excel files.';
+    try { if (localStorage.getItem('getco.epoch') !== DATA_EPOCH) { localStorage.removeItem('getco.extract'); localStorage.setItem('getco.epoch', DATA_EPOCH); } } catch (e) {}
     try { const saved = localStorage.getItem('getco.extract'); if (saved) { const s = JSON.parse(saved); if (s && s.tb) { ST.X = s; ST.src = 'uploaded'; ST.srcNote = 'Your upload of ' + new Date(s.meta.parsedAt).toLocaleString('en-IN') + ' (this browser)'; } } } catch (e) {}
     run(); route();
     loadShared();
@@ -159,7 +163,7 @@ async function loadShared() {
     for (let i = 0; i < m.n; i++) { const c = await db.doc('runchunks/c' + i).get(); if (!c.exists) return; s += c.data().s; }
     const x = JSON.parse(s); if (!x.tb) return;
     ST.X = x; ST.src = 'shared'; ST.srcNote = 'Shared run saved ' + new Date(m.parsedAt).toLocaleString('en-IN'); run(); route();
-  } catch (e) { /* shared store unavailable — bundled data stays */ }
+  } catch (e) { /* shared store unavailable */ }
 }
 async function saveShared() {
   const out = $('#saveMsg');
@@ -185,11 +189,13 @@ async function saveShared() {
   } catch (e) { out.textContent = 'Could not save for everyone (' + (e.code || e.message) + '). The run is kept in this browser.'; }
 }
 function run() {
+  const miss = missingFiles(ST.X);
+  if (miss.length) { ST.R = null; $('#subtitle').textContent = 'FY ' + ST.M.fy + ' · Part C-1, C-2 and D-2 · waiting for ' + miss.length + ' of 8 files'; $('#srcpill').textContent = 'Data: ' + ST.srcNote; return; }
   try { ST.R = G.compute(ST.M, ST.X, ST.settings); }
   catch (e) { ST.R = null; $('#main').innerHTML = '<div class="card"><h2>Computation stopped</h2><p>' + esc(e.message) + '</p></div>'; return; }
   const c = ST.R.out.company.c2;
   $('#subtitle').textContent = 'FY ' + ST.M.fy + ' · Part C-1, C-2 and D-2 · ' + ST.R.state.divList.length + ' divisions, ' + ST.R.state.circles.length + ' circles';
-  $('#srcpill').textContent = ST.src === 'bundled' ? 'Data: ' + ST.srcNote : 'Data: ' + ST.srcNote;
+  $('#srcpill').textContent = 'Data: ' + ST.srcNote;
 }
 
 // ---------------- routing ----------------
@@ -450,7 +456,7 @@ function renderInputs() {
   <div class="card"><h3>Upload the 8 base files</h3><p class="small muted">Drop all eight here, or replace one at a time. Files are read in your browser; nothing is sent anywhere. One-time data (circles, divisions, codes, head mapping, EHV lists, last year's figures) comes from the masters.</p>
   <div class="drop" id="drop">Drop Excel files here — the system recognises each file from its sheets and headings</div>
   <div class="files">${cards}</div>
-  <div class="row" style="margin-top:12px"><button class="pri" id="btnRun" ${Object.keys(ST.pending).length ? '' : 'disabled'}>Read files and recompute</button><button id="btnReset">Go back to the FY ${esc(M.fy)} base files</button><button id="btnShare" class="${ST.src === 'uploaded' && (!MODE.server || MODE.role === 'admin') ? '' : 'hide'}">Save this run for everyone</button><span class="small muted" id="saveMsg"></span></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="btnRun" ${Object.keys(ST.pending).length ? '' : 'disabled'}>Read files and recompute</button><button id="btnReset" class="${!MODE.server || MODE.role === 'admin' ? '' : 'hide'}">Clear all data</button><button id="btnShare" class="${ST.src === 'uploaded' && (!MODE.server || MODE.role === 'admin') ? '' : 'hide'}">Save this run for everyone</button><span class="small muted" id="saveMsg"></span></div>
   <p class="small muted" id="runMsg"></p></div>
   <div class="card"><h3>Checks</h3><div class="scroll" style="max-height:520px"><table><thead><tr><th>Status</th><th>Area</th><th>Detail</th></tr></thead><tbody>${chk || '<tr><td colspan="3">No checks yet.</td></tr>'}</tbody></table></div></div>`;
   for (const inp of document.querySelectorAll('input[type=file][data-key]')) inp.onchange = () => { if (inp.files[0]) { ST.pending[inp.dataset.key] = inp.files[0]; renderInputs(); } };
@@ -458,9 +464,18 @@ function renderInputs() {
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); }; drop.ondragleave = () => drop.classList.remove('on');
   drop.ondrop = async e => { e.preventDefault(); drop.classList.remove('on'); await guessFiles([...e.dataTransfer.files]); renderInputs(); };
   $('#btnRun').onclick = processPending;
-  $('#btnReset').onclick = async () => { try { localStorage.removeItem('getco.extract'); } catch (e) {} ST.X = await getJSON('extract'); ST.src = 'bundled'; ST.srcNote = 'FY ' + M.fy + ' base files (QTR-4 With EHV V.3)'; ST.pending = {}; run(); renderInputs(); };
+  $('#btnReset').onclick = clearAll;
   $('#btnShare').onclick = saveShared;
 }
+async function clearAll() {
+  if (!confirmClear()) return;
+  try { localStorage.removeItem('getco.extract'); } catch (e) {}
+  let note = '';
+  if (MODE.server && MODE.shared && MODE.role === 'admin') { try { const r = await fetch('/api/run', { method: 'DELETE', credentials: 'same-origin' }); note = r.ok ? ' The shared run is deleted for everyone.' : ' Could not delete the shared run (' + r.status + ').'; } catch (e) { note = ' Could not reach the server to delete the shared run.'; } }
+  ST.X = emptyX(); ST.src = 'empty'; ST.srcNote = 'No data yet. Upload the 8 Excel files.'; ST.pending = {}; run(); renderInputs();
+  $('#runMsg').textContent = 'All data cleared.' + note;
+}
+function confirmClear() { const b = $('#btnReset'); if (b.dataset.armed) return true; b.dataset.armed = '1'; b.textContent = 'Click again to clear'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Clear all data'; } }, 4000); return false; }
 async function readWb(file, opts = {}) { const buf = await file.arrayBuffer(); return XLSX.read(buf, Object.assign({ type: 'array', dense: true, cellFormula: false, cellHTML: false, cellText: false }, opts)); }
 async function guessFiles(files) {
   for (const f of files) {
@@ -483,7 +498,8 @@ async function processPending() {
     ST.X = X; ST.src = 'uploaded'; ST.srcNote = 'Your upload of ' + new Date(X.meta.parsedAt).toLocaleString('en-IN'); ST.pending = {};
     try { localStorage.setItem('getco.extract', JSON.stringify(X)); } catch (e) {}
     busy('Computing…'); await new Promise(r => setTimeout(r, 30)); run(); busy(); renderInputs();
-    $('#runMsg').textContent = 'Done. All parts recomputed from the files you uploaded.';
+    const miss = missingFiles(ST.X);
+    $('#runMsg').textContent = miss.length ? 'Files read. Still needed before the parts can be prepared: ' + miss.join('; ') + '.' : 'Done. All parts prepared from the files you uploaded.';
   } catch (e) { busy(); msg.textContent = 'Stopped: ' + e.message; }
 }
 
@@ -503,7 +519,7 @@ function renderMasters() {
    <tr><td>Construction divisions (non-cost)</td><td class="n">${M.locations.filter(l => l.type === 'CONST').length}</td></tr><tr><td>TB heads mapped</td><td class="n">${Object.keys(M.tbMap).length}</td></tr>
    <tr><td>EHV sub-stations (asset codes)</td><td class="n">${M.ehvAssets.length}</td></tr><tr><td>EHV payroll locations</td><td class="n">${M.ehvPayroll.length}</td></tr><tr><td>EHV electricity bill names</td><td class="n">${M.rptEhvSS.length}</td></tr>
    <tr><td>Capacity file names mapped</td><td class="n">${M.capAlias.length}</td></tr><tr><td>Last year's figures (C-1, C-2, D-2)</td><td>FY ${esc(M.prevFy)}</td></tr></tbody></table>
-   <p class="small muted">Source of circle and division codes: GETCO Circle &amp; Division.xlsx. Bundled base files: ${Object.values(M.bundled.files).map(esc).join('; ')}.</p></div></div>
+   <p class="small muted">Source of circle and division codes: GETCO Circle &amp; Division.xlsx. One-time data was built from: ${Object.values(M.bundled.files).map(esc).join('; ')}.</p></div></div>
   <div class="card"><h3>Circles and divisions</h3><div class="scroll"><table><thead><tr><th>Circle</th><th class="n">Code</th><th>Divisions (TB location)</th></tr></thead><tbody>${M.circles.map(c => `<tr><td>${esc(c.name)}</td><td class="n">${c.code}</td><td class="small">${c.divs.map(d => esc(d) + ' (' + (M.locations.find(l => l.name === d) || {}).loc + ')').join(', ')}</td></tr>`).join('')}<tr><td>Head office / SLDC</td><td class="n">995 / 997</td><td class="small">Shared to divisions</td></tr></tbody></table></div></div>`;
   for (const r of document.querySelectorAll('input[type=radio]')) r.onchange = () => { s[r.name] = r.value; saveSettings(); };
   for (const c of document.querySelectorAll('input[data-set]')) c.onchange = () => { s[c.dataset.set] = c.checked; saveSettings(); };

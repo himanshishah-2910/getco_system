@@ -1,8 +1,8 @@
-// Serves the one-time masters and the bundled FY data only to signed-in users.
+// Serves the one-time masters only to signed-in users.
 const fs = require('fs');
 const path = require('path');
 const { readRole, json } = require('./_auth');
-const FILES = { masters: 'masters.json', extract: 'extract-2025-26.json' };
+const FILES = { masters: 'masters.json' };
 module.exports = async (req, res) => {
   if (!readRole(req)) return json(res, 401, { error: 'Not signed in' });
   const f = FILES[(req.query && req.query.f) || ''];

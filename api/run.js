@@ -1,6 +1,8 @@
 // Shared latest run (the parsed extract of the 8 files) in a private Vercel Blob store.
 const { readRole, json } = require('./_auth');
 const KEY = 'runs/current.json';
+// Runs saved before this time were cleared on request (1 Dec 2026). An old copy found is deleted.
+const CLEARED_AT = '2026-12-01T14:30:00.000Z';
 module.exports = async (req, res) => {
   const role = readRole(req);
   if (!role) return json(res, 401, { error: 'Not signed in' });
@@ -11,6 +13,8 @@ module.exports = async (req, res) => {
       const r = await blob.get(KEY, { access: 'private', useCache: false });
       if (!r) return json(res, 404, { error: 'No shared run yet' });
       const txt = await new Response(r.stream).text();
+      let at = ''; try { at = (JSON.parse(txt).meta || {}).parsedAt || ''; } catch (e) {}
+      if (!at || at < CLEARED_AT) { try { await blob.del(KEY); } catch (e) {} return json(res, 404, { error: 'No shared run yet' }); }
       res.statusCode = 200; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store');
       return res.end(txt);
     } catch (e) {
@@ -26,5 +30,10 @@ module.exports = async (req, res) => {
     await blob.put(KEY, JSON.stringify(body), { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json' });
     return json(res, 200, { ok: true, parsedAt: body.meta.parsedAt });
   }
-  return json(res, 405, { error: 'GET or PUT only' });
+  if (req.method === 'DELETE') {
+    if (role !== 'admin') return json(res, 403, { error: 'Only the admin login can clear data' });
+    try { await blob.del(KEY); } catch (e) {}
+    return json(res, 200, { ok: true });
+  }
+  return json(res, 405, { error: 'GET, PUT or DELETE only' });
 };

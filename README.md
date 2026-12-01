@@ -17,7 +17,7 @@ Files are read in the browser. One-time data (circles, divisions, codes, TB head
 ## Structure
 - `public/` — the app (`index.html`, `engine.js` = parsers + cost engine + trace, `login.html`)
 - `api/` — Vercel functions: password login (signed cookie, no database), protected data, shared latest run
-- `data/` — masters and the bundled FY 2025-26 extract (served only after sign-in)
+- `data/` — one-time masters only (served only after sign-in). No year data is bundled; upload the 8 Excel files.
 
 ## Environment variables (Vercel)
 - `APP_USER` / `APP_PASSWORD` — admin login (upload, save run for everyone)

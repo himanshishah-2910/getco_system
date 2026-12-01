@@ -9,7 +9,7 @@
   // ---------- helpers ----------
   const num = v => { if (typeof v === 'number') return isFinite(v) ? v : 0; if (v == null || v === '') return 0; const n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
   const str = v => (v == null ? '' : String(v)).trim();
-  const norm = v => str(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const norm = v => str(v).replace(/_x[0-9a-f]{4}_/gi, ' ').toUpperCase().replace(/[^A-Z0-9]/g, ''); // _x000a_ = Excel's coded line break
   const round0 = x => Math.round(x + (x >= 0 ? 1e-9 : -1e-9));
   const sum = a => a.reduce((s, x) => s + x, 0);
   const div0 = (a, b) => (b ? a / b : 0);

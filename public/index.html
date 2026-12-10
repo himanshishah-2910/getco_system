@@ -174,8 +174,9 @@ async function saveShared() {
       out.textContent = 'Saving…';
       const r = await fetch('/api/run', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ST.X) });
       const j = await r.json().catch(() => ({}));
-      out.textContent = r.ok ? 'Saved. Everyone who signs in now sees this run.' : 'Could not save: ' + (j.error || r.status);
-    } catch (e) { out.textContent = 'Could not save: ' + e.message; }
+      if (r.ok) { ST.src = 'shared'; ST.srcNote = 'Saved on the server ' + new Date(ST.X.meta.parsedAt).toLocaleString('en-IN') + ' — everyone sees this run'; $('#srcpill').textContent = 'Data: ' + ST.srcNote; out.textContent = 'Saved on the server. Everyone who signs in, on any link, now sees this run.'; }
+      else out.innerHTML = '<b style="color:#b42318">NOT saved on the server (' + esc(j.error || ('error ' + r.status)) + '). The data is only in this browser.</b> Click "Save this run for everyone" to try again.';
+    } catch (e) { out.innerHTML = '<b style="color:#b42318">NOT saved on the server (' + esc(e.message) + '). The data is only in this browser.</b>'; }
     return;
   }
   try {
@@ -495,11 +496,12 @@ async function processPending() {
       X[k] = G.parsers[k](XLSX, wb, ST.M); X.meta.files[k] = f.name;
     }
     X.meta.parsedAt = new Date().toISOString();
-    ST.X = X; ST.src = 'uploaded'; ST.srcNote = 'Your upload of ' + new Date(X.meta.parsedAt).toLocaleString('en-IN'); ST.pending = {};
+    ST.X = X; ST.src = 'uploaded'; ST.srcNote = 'Your upload of ' + new Date(X.meta.parsedAt).toLocaleString('en-IN') + ' (this browser only)'; ST.pending = {};
     try { localStorage.setItem('getco.extract', JSON.stringify(X)); } catch (e) {}
     busy('Computing…'); await new Promise(r => setTimeout(r, 30)); run(); busy(); renderInputs();
     const miss = missingFiles(ST.X);
     $('#runMsg').textContent = miss.length ? 'Files read. Still needed before the parts can be prepared: ' + miss.join('; ') + '.' : 'Done. All parts prepared from the files you uploaded.';
+    if (MODE.server && MODE.role === 'admin') await saveShared();
   } catch (e) { busy(); msg.textContent = 'Stopped: ' + e.message; }
 }
 

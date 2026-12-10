@@ -583,8 +583,10 @@ async function exportPdf() {
 function alertMsg(t) { const b = $('#busy'); b.textContent = t; b.classList.remove('hide'); setTimeout(() => b.classList.add('hide'), 5000); }
 $('#btnXlsx').onclick = exportXlsx; $('#btnPdf').onclick = exportPdf;
 
+window.GETCOApp = { ST, G, get MODE() { return MODE; }, esc, missingFiles };
 boot();
 }
 </script>
+<script src="agent.js"></script>
 </body>
 </html>

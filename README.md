@@ -17,6 +17,7 @@ Files are read in the browser. One-time data (circles, divisions, codes, TB head
 ## Structure
 - `public/` — the app (`index.html`, `engine.js` = parsers + cost engine + trace, `login.html`)
 - `api/` — Vercel functions: password login (signed cookie, no database), protected data, shared latest run
+- `api/agent.js` — GETCO Agent (OpenAI gpt-4o-mini; needs OPENAI_KEY). Answers only about the system.
 - `data/` — one-time masters only (served only after sign-in). No year data is bundled; upload the 8 Excel files.
 
 ## Environment variables (Vercel)

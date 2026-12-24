@@ -38,7 +38,8 @@ METHOD NOTES (how the system works)
 - C-1: installed = last year's closing capacity; total = sum of transformer ratings from Q4 Capacity; enhanced = total − installed; units from ENERGY UNIT WORKING.
 - D-2 reconciles cost margin to profit before tax: adds non-cost income, construction income, gratuity credit excluded; less non-cost expenses, construction expenses, grant 63300 and balance-sheet heads charged in cost.
 - New EHV sub-stations of 132 KV+ come from the Asset SS Location Report. Settings (Masters & settings tab): LV NAV basis, grant 63300 formula, incentive 75419 in gratuity pool, auto-add new EHV sub-stations / payroll / bills.
-- Tabs: Inputs & checks, Part C-1, Part C-2, Part D-2, Tracing & mapping (how each figure is built, and system vs filed differences), MIS, Masters & settings. Admin uploads files (saved for everyone); auditor views and downloads.`;
+- Tabs: Inputs & checks (admin only), Part C-1, Part C-2, Part D-2, Tracing & mapping (how each figure is built, and system vs filed differences), MIS (with Download MIS Report in Excel and PDF with graphs: company, circle-wise and division-wise, this year vs last year), Gujarat map (districts coloured by circle, margin or cost per kWh; click a district for its divisions' figures), Masters & settings (admin only). Logins: admin uploads files (saved for everyone); auditor and company logins view and download only.
+- Each division belongs to the district of its town (field "district" in SYSTEM DATA); a district's figures are the sum of its divisions.`;
 
 async function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;

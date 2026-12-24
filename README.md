@@ -25,3 +25,14 @@ Files are read in the browser. One-time data (circles, divisions, codes, TB head
 - `VIEW_USER` / `VIEW_PASSWORD` — auditor login (read-only)
 - `AUTH_SECRET` — long random string for signing the session cookie
 - `BLOB_READ_WRITE_TOKEN` — optional; private Vercel Blob store for the shared latest run
+
+
+## Logins (Dec 2026)
+- admin (APP_USER/APP_PASSWORD): all tabs, uploads files, settings.
+- auditor (VIEW_USER/VIEW_PASSWORD) and company (COMPANY_USER/COMPANY_PASSWORD): Part C-1, C-2, D-2, Tracing & mapping, MIS and Gujarat map only.
+
+## Gujarat map
+`public/gujarat-map.json` holds simplified district shapes (34 districts, from the public india-maps-data project). `data/masters.json` → `divDistrict` places each of the 55 divisions in the district of its town.
+
+## MIS report
+MIS tab → Download MIS Report: Excel (ExcelJS, graphs as pictures) or PDF (jsPDF), company, circle-wise and division-wise, this year vs last year.

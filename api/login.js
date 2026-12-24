@@ -10,6 +10,7 @@ module.exports = async (req, res) => {
   let role = null;
   if (process.env.APP_PASSWORD && safeEqual(user, adminUser) && safeEqual(pw, process.env.APP_PASSWORD)) role = 'admin';
   else if (process.env.VIEW_PASSWORD && safeEqual(user, viewUser) && safeEqual(pw, process.env.VIEW_PASSWORD)) role = 'viewer';
+  else if (process.env.COMPANY_PASSWORD && safeEqual(user, (process.env.COMPANY_USER || 'company').toLowerCase()) && safeEqual(pw, process.env.COMPANY_PASSWORD)) role = 'company';
   if (!role) { await new Promise(r => setTimeout(r, 600)); return json(res, 401, { error: 'Wrong user ID or password' }); }
   setCookie(res, makeToken(role), 7 * 86400);
   return json(res, 200, { ok: true, role });

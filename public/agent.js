@@ -118,7 +118,7 @@
     const D = R.state.D, P = R.state.P;
     const divisions = R.state.divList.map(d => {
       const x = D[d], o = R.out.div[d], e = R.state.ehv[d] || {};
-      return { name: d, circle: R.state.circles.find(c => c.divs.includes(d)).name, c2: c2(o.c2), c1: c1(o.c1), derived: derived(o),
+      return { name: d, district: (M.divDistrict || {})[d] || null, circle: R.state.circles.find(c => c.divs.includes(d)).name, c2: c2(o.c2), c1: c1(o.c1), derived: derived(o),
         lastYear: M.prior.div[d] ? { c2: c2(fin(M.prior.div[d].c2)), c1: c1(M.prior.div[d].c1) } : null,
         filed: M.filed.div[d] && M.fy === (X.meta && X.meta.fy || M.fy) ? { c2: c2(fin(M.filed.div[d].c2)) } : null,
         tbOwn: pick(x.J, ['rm', 'util', 'emp', 'opoh', 'dep', 'fin', 'rev61', 'rev62']),

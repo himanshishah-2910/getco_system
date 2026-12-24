@@ -76,6 +76,58 @@ details summary{cursor:pointer;color:var(--link);font-size:13px;margin-top:6px}
 .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--sub)}
 .hide{display:none!important}
 #busy{position:fixed;inset:auto 16px 16px auto;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:60;font-weight:600}
+/* THEME (Dec 2026): navy header, one professional colour per section, raised 3D tabs */
+body{--acc:#185FA5;--acct:light-dark(#E6F1FB,#0f2a44)}
+body[data-tab=inputs]{--acc:#46525e;--acct:light-dark(#eef1f4,#1c242c)}
+body[data-tab=c1]{--acc:#0F6E56;--acct:light-dark(#E1F5EE,#0b2f26)}
+body[data-tab=c2]{--acc:#185FA5;--acct:light-dark(#E6F1FB,#0f2a44)}
+body[data-tab=d2]{--acc:#534AB7;--acct:light-dark(#EEEDFE,#221f45)}
+body[data-tab=trace]{--acc:#854F0B;--acct:light-dark(#FAEEDA,#33220a)}
+body[data-tab=mis]{--acc:#3B6D11;--acct:light-dark(#EAF3DE,#1c2d0c)}
+body[data-tab=map]{--acc:#993556;--acct:light-dark(#FBEAF0,#3a1626)}
+body[data-tab=masters]{--acc:#5E5E5E;--acct:light-dark(#EFEFEF,#262626)}
+.top{background:#0b2a4a;border-bottom:0;color:#eaf2fb;box-shadow:0 3px 0 #06182b}
+.top h1{color:#fff}.top .bar .sub{color:#a9c6e6}
+.top .pill{background:#13406d;color:#d6e6f7}
+.top .pill.role{background:#ffd84a;color:#101418;font-weight:700}
+.top button{background:#13406d;color:#eaf2fb;border:0;border-bottom:3px solid #06182b}
+.top button:hover{background:#185188}
+.tabs{gap:10px;padding:8px max(3vw,14px) 14px}
+.tabs a{padding:9px 16px;border-radius:10px;font-weight:700;color:var(--tc);background:var(--tt);border:0;border-bottom:5px solid var(--td);box-shadow:0 4px 8px rgba(0,0,0,.28);transition:transform .12s,box-shadow .12s,border-width .12s}
+.tabs a:hover{transform:translateY(-2px);box-shadow:0 7px 12px rgba(0,0,0,.32)}
+.tabs a[aria-current=page]{background:var(--td);color:#fff;transform:translateY(3px);border-bottom-width:2px;box-shadow:inset 0 3px 6px rgba(0,0,0,.3)}
+.tabs a[data-t=inputs]{--tt:#eef1f4;--tc:#2c3a48;--td:#46525e}
+.tabs a[data-t=c1]{--tt:#E1F5EE;--tc:#085041;--td:#0F6E56}
+.tabs a[data-t=c2]{--tt:#E6F1FB;--tc:#0C447C;--td:#185FA5}
+.tabs a[data-t=d2]{--tt:#EEEDFE;--tc:#3C3489;--td:#534AB7}
+.tabs a[data-t=trace]{--tt:#FAEEDA;--tc:#633806;--td:#854F0B}
+.tabs a[data-t=mis]{--tt:#EAF3DE;--tc:#27500A;--td:#3B6D11}
+.tabs a[data-t=map]{--tt:#FBEAF0;--tc:#72243E;--td:#993556}
+.tabs a[data-t=masters]{--tt:#EFEFEF;--tc:#2C2C2C;--td:#5E5E5E}
+main h2{border-left:5px solid var(--acc);padding-left:10px}
+.kpi{background:var(--acct);border-color:transparent;border-bottom:3px solid var(--acc)}
+.kpi.slab{background:var(--acc);color:#fff;border-color:var(--acc)}.kpi.slab span{color:rgba(255,255,255,.88)}
+th{background:var(--acct)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.bars .t i{background:var(--acc)}.bars .t i.y{background:#EF9F27}
+.card{border-top:3px solid var(--acc)}
+.dlgrp{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--acct);border-radius:10px;padding:6px 8px}
+.dlgrp b{font-size:14px}
+.dlgrp button{background:var(--acc);color:#fff;border:0;border-bottom:3px solid rgba(0,0,0,.35);min-height:36px}
+/* Gujarat map */
+.mapwrap{position:relative;background:light-dark(#eef4fa,#0d1822);border-radius:14px;padding:10px;border:1px solid var(--line)}
+.gmap{width:100%;height:auto;display:block;max-height:70vh}
+.gmap .top path{stroke:#fff;stroke-width:1;cursor:pointer;transition:filter .15s ease}
+.gmap .top path.none{cursor:default}
+.gmap .top path:not(.none):hover,.gmap .top path:not(.none):focus-visible{filter:brightness(1.12);outline:none}
+.gmap .lift path{pointer-events:none;stroke-linejoin:round}
+#ghov{stroke:#fff;stroke-width:2;filter:drop-shadow(0 7px 5px rgba(11,42,74,.45))}
+#gsel{stroke:#ffd84a;stroke-width:3;filter:drop-shadow(0 9px 6px rgba(11,42,74,.5))}
+.gmap .lbl text{font:600 9px Manrope,system-ui,sans-serif;fill:#0b2a4a;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:2.5px;pointer-events:none}
+#gtip{position:absolute;pointer-events:none;background:#0b2a4a;color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.3);white-space:nowrap;z-index:5}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;margin-top:10px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.chip{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;color:#fff;margin:0 4px 4px 0}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px}.bars .b{grid-template-columns:110px 1fr auto}.grid2{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){#drawer{transition:none}}
 </style>
@@ -85,13 +137,14 @@ details summary{cursor:pointer;color:var(--link);font-size:13px;margin-top:6px}
   <div class="bar">
     <div><h1>GETCO Cost Records</h1><div class="sub" id="subtitle">Part C-1, C-2 and D-2 · loading…</div></div>
     <span class="sp"></span>
+    <span class="pill role hide" id="rolepill"></span>
     <span class="pill" id="srcpill">—</span>
     <button id="btnXlsx" class="hide">Download Excel</button>
     <button id="btnPdf" class="hide">Download PDF</button>
     <button id="btnLogout" class="hide">Log out</button>
   </div>
   <nav class="tabs" id="tabs">
-    <a href="#inputs">Inputs &amp; checks</a><a href="#c1">Part C-1</a><a href="#c2">Part C-2</a><a href="#d2">Part D-2</a><a href="#trace">Tracing &amp; mapping</a><a href="#mis">MIS</a><a href="#masters">Masters &amp; settings</a>
+    <a href="#inputs" data-t="inputs" data-admin>Inputs &amp; checks</a><a href="#c1" data-t="c1">Part C-1</a><a href="#c2" data-t="c2">Part C-2</a><a href="#d2" data-t="d2">Part D-2</a><a href="#trace" data-t="trace">Tracing &amp; mapping</a><a href="#mis" data-t="mis">MIS</a><a href="#map" data-t="map">Gujarat map</a><a href="#masters" data-t="masters" data-admin>Masters &amp; settings</a>
   </nav>
 </div>
 <main id="main"><p class="muted">Loading data…</p></main>
@@ -125,8 +178,16 @@ async function detectMode() {
     const r = await fetch('/api/me', { credentials: 'same-origin' });
     if (r.status === 401) { location.href = '/login.html'; return false; }
     if (r.ok) { const j = await r.json(); MODE.server = true; MODE.role = j.role; MODE.shared = j.shared; $('#btnLogout').classList.remove('hide'); }
+    applyRole();
   } catch (e) {}
   return true;
+}
+const isAdmin = () => !MODE.server || MODE.role === 'admin';
+const ROLE_NAME = { admin: 'Admin login', viewer: 'Auditor login', company: 'Company login' };
+function applyRole() {
+  const admin = isAdmin();
+  for (const a of document.querySelectorAll('#tabs a[data-admin]')) a.classList.toggle('hide', !admin);
+  const rp = $('#rolepill'); if (MODE.server && MODE.role) { rp.textContent = ROLE_NAME[MODE.role] || MODE.role; rp.classList.remove('hide'); }
 }
 async function boot() {
   try {
@@ -200,13 +261,18 @@ function run() {
 }
 
 // ---------------- routing ----------------
-const TABS = ['inputs', 'c1', 'c2', 'd2', 'trace', 'mis', 'masters'];
+const TABS = ['inputs', 'c1', 'c2', 'd2', 'trace', 'mis', 'map', 'masters'];
+const ADMIN_TABS = ['inputs', 'masters'];
 function route() {
   if (!ST.R && location.hash !== '#inputs') { /* fall through */ }
-  let t = location.hash.slice(1); if (!TABS.includes(t)) t = 'c2';
+  let t = location.hash.slice(1);
+  const allowed = TABS.filter(x => isAdmin() || !ADMIN_TABS.includes(x));
+  if (!allowed.includes(t)) { t = isAdmin() ? 'c2' : 'c1'; if (location.hash) history.replaceState(null, '', '#' + t); }
+  if (!ST.R && !ADMIN_TABS.includes(t) && isAdmin()) t = 'inputs';
+  document.body.dataset.tab = t;
   for (const a of document.querySelectorAll('#tabs a')) { if (a.getAttribute('href') === '#' + t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-  if (!ST.R && t !== 'inputs' && t !== 'masters') { renderInputs(); return; }
-  ({ inputs: renderInputs, c1: renderC1, c2: renderC2, d2: renderD2, trace: renderTrace, mis: renderMIS, masters: renderMasters })[t]();
+  if (!ST.R && !ADMIN_TABS.includes(t)) { $('#main').innerHTML = '<div class="card"><h2>Data is not ready yet</h2><p>The admin has not uploaded this year\'s 8 Excel files yet. Please check again later.</p></div>'; return; }
+  ({ inputs: renderInputs, c1: renderC1, c2: renderC2, d2: renderD2, trace: renderTrace, mis: renderMIS, map: renderMap, masters: renderMasters })[t]();
 }
 window.addEventListener('hashchange', route);
 
@@ -429,18 +495,307 @@ function renderMIS() {
   const ehvP = R.state.P;
   const pool = [['EHV salary', ehvP.emp], ['EHV depreciation (net of grant)', ehvP.depNet], ['EHV R&M', ehvP.rm], ['EHV other OH', ehvP.opoh], ['Circle office EHV share', ehvP.circle], ['EHV utilities', ehvP.util], ['EHV finance', ehvP.fin]];
   const maxP = Math.max(...pool.map(p => p[1]));
-  $('#main').innerHTML = `<h2>MIS — company as a whole</h2>
+  $('#main').innerHTML = `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">MIS — company as a whole</h2><span class="sp"></span>${downloads ? '<div class="dlgrp"><b>Download MIS Report</b><button id="misXlsx">Excel</button><button id="misPdf">PDF</button></div>' : ''}</div>
   <div class="kpis"><div class="kpi slab"><span>Margin</span><b>₹${cr(C.c2.margin)} Cr</b><span>${((C.c2.margin / C.c2.nsr) * 100).toFixed(1)}% of net sales · last year ₹${cr(pc2.margin)} Cr</span></div>
   <div class="kpi"><span>Cost per unit</span><b>₹${(C.c2.cos / u).toFixed(4)}</b><span>last year ₹${(pc2.cos / pu).toFixed(4)} (${(((C.c2.cos / u) / (pc2.cos / pu) - 1) * 100).toFixed(1)}%)</span></div>
   <div class="kpi"><span>Net sales per unit</span><b>₹${(C.c2.nsr / u).toFixed(4)}</b><span>last year ₹${(pc2.nsr / pu).toFixed(4)}</span></div>
   <div class="kpi"><span>Units transmitted</span><b>${inr(C.c1.units / 1000, 2)} MU</b><span>${(((C.c1.units / P.c1.units) - 1) * 100).toFixed(1)}% vs last year</span></div>
   <div class="kpi"><span>Capacity</span><b>${inr(C.c1.tot / 1000, 0)} MVA</b><span>+${inr(C.c1.enh / 1000, 0)} MVA this year</span></div></div>
-  <div class="grid2"><div class="card"><h3>Where the cost goes</h3><p class="small muted">Black bar this year, grey line last year.</p><div class="bars">${comp}</div></div>
+  <div class="grid2"><div class="card"><h3>Where the cost goes</h3><p class="small muted">Coloured bar this year, grey line last year.</p><div class="bars">${comp}</div></div>
   <div class="card"><h3>Cost per unit by circle</h3><p class="small muted">Highest cost circle in yellow.</p><div class="bars">${circBars}</div></div></div>
   <div class="grid2"><div class="card"><h3>EHV pool (Industry specific) — ₹${cr(ehvP.total)} Cr</h3><div class="bars">${pool.map(([l, v]) => `<div class="b"><span>${l}</span><div class="t"><i style="width:${(v / maxP * 100).toFixed(1)}%"></i></div><span class="n small">₹${cr(v)} Cr</span></div>`).join('')}</div></div>
   <div class="card"><h3>Line-by-line change</h3><table><thead><tr><th>Line</th><th class="n">This year ₹ Cr</th><th class="n">Last year ₹ Cr</th><th class="n">Change %</th></tr></thead><tbody>${['util', 'emp', 'rm', 'dep', 'ooh', 'isp', 'adm', 'fin', 'cos', 'nsr', 'margin'].map(k => `<tr class="${['cos', 'margin'].includes(k) ? 'tot' : ''}"><td>${esc(G.lineName(k).replace(/^\d+\. /, ''))}</td><td class="n">${cr(C.c2[k])}</td><td class="n">${cr(pc2[k])}</td><td class="n">${pc2[k] ? ((C.c2[k] / pc2[k] - 1) * 100).toFixed(1) : '—'}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="card"><div class="row"><h3>Division league table</h3><span class="sp"></span><span class="small muted">Click a heading to sort</span></div><div class="scroll" style="max-height:620px"><table><thead><tr>${cols.map(([k, l]) => `<th class="${k === 'd' || k === 'c' ? '' : 'n'}"><button data-sort="${k}" style="min-height:0;border:0;background:none;padding:0;color:inherit;font:inherit">${l}${sk === k ? (sd > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead><tbody>${divs.map(r => `<tr>${cols.map(([k]) => `<td class="${k === 'd' || k === 'c' ? '' : 'n'}">${cell(r, k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
   for (const b of document.querySelectorAll('[data-sort]')) b.onclick = () => { const k = b.dataset.sort; ST.sort = { k, d: ST.sort.k === k ? -ST.sort.d : -1 }; renderMIS(); };
+  if ($('#misXlsx')) { $('#misXlsx').onclick = misExcel; $('#misPdf').onclick = misPdf; }
+}
+
+// ---------------- Gujarat map ----------------
+const MAP_PAL = ['#185FA5', '#0F6E56', '#BA7517', '#534AB7', '#993556', '#3B6D11', '#D85A30', '#1D9E75', '#7F77DD', '#A32D2D', '#378ADD', '#639922', '#854F0B'];
+const MAP_NONE = '#c9d2dc';
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(f < 1 ? v * f : v + (255 - v) * (f - 1))))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); }
+function mapAgg() {
+  const R = ST.R, M = ST.M, DD = M.divDistrict || {}; const ks = G.LINES.map(l => l[0]);
+  const out = {}, unm = [];
+  for (const c of R.state.circles) for (const d of c.divs) {
+    const k = DD[d]; if (!k) { unm.push(d); continue; }
+    const o = R.out.div[d];
+    const a = out[k] = out[k] || { name: k, divs: [], circles: [], c1: { inst: 0, enh: 0, tot: 0, units: 0 }, c2: {}, p: { cos: 0, nsr: 0, margin: 0, units: 0, has: false } };
+    a.divs.push({ d, c: c.name, o }); if (!a.circles.includes(c.name)) a.circles.push(c.name);
+    for (const x of ['inst', 'enh', 'tot', 'units']) a.c1[x] += o.c1[x] || 0;
+    for (const x of ks) a.c2[x] = (a.c2[x] || 0) + (o.c2[x] || 0);
+    const p = M.prior.div[d]; if (p) { const pc = fin(Object.assign({}, p.c2)); a.p.has = true; a.p.cos += pc.cos || 0; a.p.nsr += pc.nsr || 0; a.p.margin += pc.margin || 0; a.p.units += p.c1.units || 0; }
+  }
+  return { out, unm };
+}
+async function renderMap() {
+  const R = ST.R;
+  if (!ST.geo) {
+    $('#main').innerHTML = '<p class="muted">Loading the Gujarat map…</p>';
+    try { const r = await fetch('gujarat-map.json'); if (!r.ok) throw new Error(r.status); ST.geo = await r.json(); }
+    catch (e) { $('#main').innerHTML = '<div class="card"><h2>The map could not load</h2><p>Please reload the page.</p></div>'; return; }
+    if (location.hash !== '#map') return;
+  }
+  const g = ST.geo, { out, unm } = mapAgg(), mode = ST.mapMode || 'circle';
+  const cIdx = Object.fromEntries(R.state.circles.map((c, i) => [c.name, i]));
+  const rate = a => { const u = a.c1.units * 1000; return u ? (mode === 'cost' ? a.c2.cos / u : a.c2.margin / u) : 0; };
+  const vals = Object.values(out).map(rate); const lo = Math.min(...vals), hi = Math.max(...vals);
+  const ramp = mode === 'cost' ? ['#FAEEDA', '#BA7517', '#633806'] : ['#EAF3DE', '#639922', '#27500A'];
+  const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map(sh => Math.round(((A >> sh) & 255) * (1 - t) + ((B >> sh) & 255) * t).toString(16).padStart(2, '0')).join(''); };
+  const scale = v => { const t = hi > lo ? (v - lo) / (hi - lo) : .5; return t < .5 ? mix(ramp[0], ramp[1], t * 2) : mix(ramp[1], ramp[2], (t - .5) * 2); };
+  const colOf = f => { const a = out[f.n]; if (!a) return MAP_NONE; return mode === 'circle' ? MAP_PAL[cIdx[a.circles[0]] % MAP_PAL.length] : scale(rate(a)); };
+  const ext = g.f.map(f => { const c = shade(colOf(f), .55); return `<path d="${f.d}" fill="${c}" stroke="${c}" stroke-width="2" transform="translate(0,9)"/><path d="${f.d}" fill="${shade(colOf(f), .7)}" stroke="${shade(colOf(f), .7)}" stroke-width="1.5" transform="translate(0,4.5)"/>`; }).join('');
+  const top = g.f.map(f => { const a = out[f.n]; return `<path d="${f.d}" fill="${colOf(f)}" data-n="${esc(f.n)}" data-c="${colOf(f)}" class="${a ? '' : 'none'}" ${a ? `tabindex="0" role="button" aria-label="${esc(f.n)} district, ${a.divs.length} GETCO division${a.divs.length > 1 ? 's' : ''}"` : `aria-label="${esc(f.n)} district, no GETCO division"`}/>`; }).join('');
+  const lbl = g.f.map(f => `<text x="${f.c[0]}" y="${f.c[1]}" text-anchor="middle">${esc(f.n)}</text>`).join('');
+  const legend = mode === 'circle'
+    ? R.state.circles.map((c, i) => `<span><i style="background:${MAP_PAL[i % MAP_PAL.length]}"></i>${esc(c.name.replace(/ Trans Circle| Circle/, ''))}</span>`).join('') + `<span><i style="background:${MAP_NONE}"></i>No GETCO division</span>`
+    : `<span><i style="background:${ramp[0]}"></i>Low ₹${lo.toFixed(3)}/kWh</span><span><i style="background:${ramp[1]}"></i>Middle</span><span><i style="background:${ramp[2]}"></i>High ₹${hi.toFixed(3)}/kWh</span><span><i style="background:${MAP_NONE}"></i>No GETCO division</span>`;
+  // check: district totals must equal the company figures
+  const co = R.out.company; const sum = k => Object.values(out).reduce((t, a) => t + (k === 'units' ? a.c1.units : a.c2[k] || 0), 0);
+  const okCos = Math.abs(sum('cos') - co.c2.cos) < 1, okMar = Math.abs(sum('margin') - co.c2.margin) < 1, okU = Math.abs(sum('units') - co.c1.units) < 0.5;
+  const placed = R.state.divList.length - unm.length;
+  const check = (okCos && okMar && okU && !unm.length)
+    ? `<span class="dot ok"></span>Check: all ${placed} divisions are placed in ${Object.keys(out).length} districts. District totals match the company — cost of sales ₹${cr(sum('cos'))} Cr, margin ₹${cr(sum('margin'))} Cr, units ${inr(sum('units') / 1000, 2)} MU.`
+    : `<span class="dot error"></span>Check failed: ${unm.length ? unm.length + ' division(s) not placed on the map (' + esc(unm.join(', ')) + '). ' : ''}District totals (cost of sales ₹${cr(sum('cos'))} Cr) do not equal the company (₹${cr(co.c2.cos)} Cr).`;
+  $('#main').innerHTML = `
+  <div class="row"><h2 style="margin:0">Gujarat map</h2><span class="sp"></span>
+    <span class="small muted">Colour by</span><div class="seg" role="group" aria-label="Colour districts by">${[['circle', 'Circle'], ['margin', 'Margin per kWh'], ['cost', 'Cost per kWh']].map(([k, l]) => `<button data-mm="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div></div>
+  <p class="small muted">Move the cursor over a district to see its name. Click it to open its GETCO figures below. Each division sits in the district of its own town; HO, SLDC and circle office costs are already shared into the divisions.</p>
+  <div class="mapwrap"><svg class="gmap" viewBox="-8 -8 ${g.w + 16} ${g.h + 30}" role="group" aria-label="Map of Gujarat districts">
+    <defs><filter id="gsh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="12" stdDeviation="9" flood-color="#0b2a4a" flood-opacity=".35"/></filter></defs>
+    <g filter="url(#gsh)"><g class="ext">${ext}</g></g><g class="top">${top}</g><g class="lift"><path id="gsel" class="hide" transform="translate(0,-7)"/><path id="ghov" class="hide" transform="translate(0,-6)"/></g><g class="lbl">${lbl}</g></svg><div id="gtip" class="hide"></div></div>
+  <div class="legend">${legend}</div>
+  <p class="small" style="margin:10px 0 16px">${check}</p>
+  <div id="mapout"></div>`;
+  for (const b of document.querySelectorAll('[data-mm]')) b.onclick = () => { ST.mapMode = b.dataset.mm; renderMap(); };
+  const svg = $('.gmap'), tip = $('#gtip'), wrap = $('.mapwrap'), hov = $('#ghov'), sel = $('#gsel');
+  const place = e => { const b = wrap.getBoundingClientRect(); const x = e.clientX - b.left + 14; tip.style.left = Math.max(4, Math.min(x, b.width - tip.offsetWidth - 6)) + 'px'; tip.style.top = Math.max(4, e.clientY - b.top - 38) + 'px'; };
+  const lift = (el, pth, light) => { el.setAttribute('d', pth.getAttribute('d')); el.setAttribute('fill', light ? shade(pth.dataset.c, 1.18) : pth.dataset.c); el.classList.remove('hide'); };
+  const tipText = n => { const a = out[n]; return a ? `${n} · ${a.divs.length} division${a.divs.length > 1 ? 's' : ''} · margin ₹${cr(a.c2.margin)} Cr` : `${n} · no GETCO division`; };
+  for (const pth of svg.querySelectorAll('.top path')) {
+    const n = pth.dataset.n;
+    pth.addEventListener('mouseenter', e => { tip.textContent = tipText(n); tip.classList.remove('hide'); place(e); if (out[n] && ST.mapSel !== n) lift(hov, pth, true); });
+    pth.addEventListener('mousemove', place);
+    pth.addEventListener('mouseleave', () => { tip.classList.add('hide'); hov.classList.add('hide'); });
+    pth.addEventListener('focus', () => { if (out[n] && ST.mapSel !== n) lift(hov, pth, true); });
+    pth.addEventListener('blur', () => hov.classList.add('hide'));
+    if (!out[n]) continue;
+    const pick = () => { ST.mapSel = n; hov.classList.add('hide'); lift(sel, pth, false); showDistrict(out[n]); $('#mapout').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+    pth.addEventListener('click', pick);
+    pth.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+  }
+  const pre = ST.mapSel && svg.querySelector(`.top path[data-n="${CSS.escape(ST.mapSel)}"]`);
+  if (pre && out[ST.mapSel]) { lift(sel, pre, false); showDistrict(out[ST.mapSel]); } else $('#mapout').innerHTML = '<div class="card"><p class="muted" style="margin:0">Click a coloured district on the map to see its divisions and figures here.</p></div>';
+}
+function showDistrict(a) {
+  const R = ST.R; const cIdx = Object.fromEntries(R.state.circles.map((c, i) => [c.name, i]));
+  const u = a.c1.units * 1000, pu = a.p.units * 1000;
+  const chg = (v, p) => p ? `${v >= p ? '▲' : '▼'} ${Math.abs((v / p - 1) * 100).toFixed(1)}% vs last year` : '';
+  const ks = [['util', 'Utilities'], ['emp', 'Employees'], ['rm', 'R&M'], ['dep', 'Depreciation'], ['ooh', 'Other OH'], ['isp', 'Industry specific'], ['adm', 'Admin OH'], ['fin', 'Finance'], ['cos', 'Cost of sales'], ['nsr', 'Net sales'], ['margin', 'Margin']];
+  const row = (name, circle, c1, c2, cls, go) => `<tr class="${cls}" ${go ? `data-go-div="${esc(go)}" tabindex="0"` : ''}><td>${esc(name)}</td><td>${esc(circle)}</td><td class="n">${inr(c1.units / 1000, 2)}</td><td class="n">${inr(c1.tot / 1000, 0)}</td>${ks.map(([k]) => `<td class="n">${cr(c2[k])}</td>`).join('')}</tr>`;
+  $('#mapout').innerHTML = `<div class="card">
+    <div class="row"><h3>${esc(a.name)} district</h3><span class="sp"></span>${a.circles.map(c => `<span class="chip" style="background:${MAP_PAL[cIdx[c] % MAP_PAL.length]}">${esc(c)}</span>`).join('')}</div>
+    <div class="kpis">
+      <div class="kpi slab"><span>Margin</span><b>₹${cr(a.c2.margin)} Cr</b><span>${chg(a.c2.margin, a.p.margin)}</span></div>
+      <div class="kpi"><span>Net sales realisation</span><b>₹${cr(a.c2.nsr)} Cr</b><span>${chg(a.c2.nsr, a.p.nsr)}</span></div>
+      <div class="kpi"><span>Cost of sales</span><b>₹${cr(a.c2.cos)} Cr</b><span>${chg(a.c2.cos, a.p.cos)}</span></div>
+      <div class="kpi"><span>Units transmitted</span><b>${inr(a.c1.units / 1000, 2)} MU</b><span>${chg(a.c1.units, a.p.units)}</span></div>
+      <div class="kpi"><span>Capacity</span><b>${inr(a.c1.tot / 1000, 0)} MVA</b><span>+${inr(a.c1.enh / 1000, 0)} MVA this year</span></div>
+      <div class="kpi"><span>Cost per unit</span><b>₹${u ? (a.c2.cos / u).toFixed(4) : '—'}/kWh</b><span>${pu ? 'last year ₹' + (a.p.cos / pu).toFixed(4) : ''}</span></div>
+    </div>
+    <p class="small muted">Amounts in ₹ crore, units in MU, capacity in MVA. Click a division to open its Part C-2.</p>
+    <div class="scroll"><table><thead><tr><th>Division</th><th>Circle</th><th class="n">Units MU</th><th class="n">Capacity MVA</th>${ks.map(([, l]) => `<th class="n">${l}</th>`).join('')}</tr></thead>
+    <tbody>${a.divs.map(x => row(x.d, x.c.replace(/ Trans Circle/, ''), x.o.c1, x.o.c2, 'click', x.d)).join('')}${a.divs.length > 1 ? row('District total', '', a.c1, a.c2, 'tot') : ''}</tbody></table></div></div>`;
+  for (const tr of document.querySelectorAll('[data-go-div]')) { const go = () => { ST.lvl = 'div'; ST.id = tr.dataset.goDiv; location.hash = 'c2'; }; tr.onclick = go; tr.onkeydown = e => { if (e.key === 'Enter') go(); }; }
+}
+
+// ---------------- MIS report (Excel and PDF with graphs) ----------------
+const LIBS = {
+  chart: ['https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js'],
+  excel: ['https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'],
+  jspdf: ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'],
+  autotable: ['https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js', 'https://unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js']
+};
+async function needLib(name, ok) { if (ok()) return; let err; for (const u of LIBS[name]) { try { await loadScript(u); if (ok()) return; } catch (e) { err = e; } } throw err || new Error('Could not load ' + name); }
+const MIS_LINES = [['util', 'Utilities'], ['emp', 'Employees cost'], ['rm', 'Repairs & maintenance'], ['dep', 'Depreciation'], ['ooh', 'Other overheads'], ['isp', 'Industry specific (EHV)'], ['adm', 'Administrative overheads'], ['fin', 'Finance cost']];
+function misMet(c2, c1) {
+  if (!c2) return null; const units = (c1 && c1.units) || 0, u = units * 1000;
+  const cap = c1 ? (c1.tot != null ? c1.tot : (c1.inst || 0) + (c1.enh || 0)) : 0;
+  return { lines: Object.fromEntries(MIS_LINES.map(([k]) => [k, (c2[k] || 0) / 1e7])), cos: (c2.cos || 0) / 1e7, nsr: (c2.nsr || 0) / 1e7, margin: (c2.margin || 0) / 1e7, mpct: c2.nsr ? c2.margin / c2.nsr * 100 : 0, units: units / 1000, cap: cap / 1000, cu: u ? c2.cos / u : 0, nu: u ? c2.nsr / u : 0, mu: u ? c2.margin / u : 0 };
+}
+function misData() {
+  const R = ST.R, M = ST.M; const prv = x => x ? misMet(fin(Object.assign({}, x.c2)), x.c1) : null;
+  const co = R.out.company;
+  return {
+    company: { cur: misMet(co.c2, co.c1), prev: prv(M.prior.company) },
+    circles: R.state.circles.map(c => ({ name: c.name, short: c.name.replace(/ Trans Circle| Circle/, ''), divs: c.divs, cur: misMet(R.out.circle[c.name].c2, R.out.circle[c.name].c1), prev: prv(M.prior.circle[c.name]) })),
+    divisions: R.state.circles.flatMap(c => c.divs.map(d => ({ name: d, short: d.replace(/ Trans DIvision| Trans Division| Tr Division/i, ''), circle: c.name.replace(/ Trans Circle| Circle/, ''), district: (M.divDistrict || {})[d] || '', cur: misMet(R.out.div[d].c2, R.out.div[d].c1), prev: prv(M.prior.div[d]) })))
+  };
+}
+const MIS_COL = { last: '#9AA5B1', exp: '#185FA5', inc: '#3B6D11', unit: '#0F6E56', prof: '#534AB7', mix: ['#185FA5', '#0F6E56', '#BA7517', '#534AB7', '#993556', '#3B6D11', '#D85A30', '#7F77DD'] };
+async function chartPng(cfg, w, h) {
+  const fmt = ST.chartFmt || 'image/png';
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.style.cssText = `position:fixed;left:-10000px;top:0;width:${w}px;height:${h}px`; document.body.appendChild(cv);
+  const base = { responsive: false, animation: false, devicePixelRatio: 2, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 12 } } }, title: { display: true, text: cfg.title, font: { size: 15, weight: 'bold' }, color: '#0b2a4a', padding: { bottom: 8 } } } };
+  const o = cfg.options || {}; const opts = Object.assign({}, base, o, { plugins: Object.assign({}, base.plugins, o.plugins || {}) });
+  const ch = new Chart(cv.getContext('2d'), { type: cfg.type || 'bar', data: cfg.data, options: opts, plugins: [{ id: 'bg', beforeDraw: c => { const x = c.ctx; x.save(); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); x.restore(); } }] });
+  const url = fmt === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.9) : cv.toDataURL('image/png'); ch.destroy(); cv.remove(); return url;
+}
+const ly = (d, M) => 'Last year ' + M.prevFy, ty = M => 'This year ' + M.fy;
+function pair(labels, cur, prev, col, M, horiz) { return { labels, datasets: [{ label: ly(0, M), data: prev, backgroundColor: MIS_COL.last, borderRadius: 3 }, { label: ty(M), data: cur, backgroundColor: col, borderRadius: 3 }] }; }
+async function misCharts(D) {
+  const M = ST.M, C = D.company, P = C.prev || {}; const n2 = v => +(+v || 0).toFixed(2), n4 = v => +(+v || 0).toFixed(4);
+  const yCr = { scales: { y: { title: { display: true, text: '₹ crore' }, beginAtZero: true } } };
+  const out = {};
+  out.cExp = await chartPng({ title: 'Company — expense by line (₹ crore)', data: pair(MIS_LINES.map(l => l[1]), MIS_LINES.map(([k]) => n2(C.cur.lines[k])), MIS_LINES.map(([k]) => n2(P.lines ? P.lines[k] : 0)), MIS_COL.exp, M), options: yCr }, 760, 380);
+  out.cInc = await chartPng({ title: 'Company — income, cost and margin (₹ crore)', data: pair(['Net sales realisation', 'Cost of sales', 'Margin'], [C.cur.nsr, C.cur.cos, C.cur.margin].map(n2), [P.nsr, P.cos, P.margin].map(n2), MIS_COL.inc, M), options: yCr }, 760, 380);
+  out.cUnit = await chartPng({ title: 'Company — units transmitted and capacity', data: pair(['Units transmitted (MU)', 'Total capacity (MVA)'], [C.cur.units, C.cur.cap].map(n2), [P.units, P.cap].map(n2), MIS_COL.unit, M), options: { scales: { y: { beginAtZero: true } } } }, 760, 380);
+  out.cProf = await chartPng({ title: 'Company — profitability per unit (₹/kWh)', data: pair(['Cost per kWh', 'Net sales per kWh', 'Margin per kWh'], [C.cur.cu, C.cur.nu, C.cur.mu].map(n4), [P.cu, P.nu, P.mu].map(n4), MIS_COL.prof, M), options: { scales: { y: { beginAtZero: true, title: { display: true, text: '₹ per kWh' } } } } }, 760, 380);
+  const cl = D.circles.map(c => c.short), pv = (c, k) => c.prev ? c.prev[k] : 0;
+  out.rCos = await chartPng({ title: 'Circle-wise cost of sales (₹ crore)', data: pair(cl, D.circles.map(c => n2(c.cur.cos)), D.circles.map(c => n2(pv(c, 'cos'))), MIS_COL.exp, M), options: yCr }, 760, 380);
+  out.rNsr = await chartPng({ title: 'Circle-wise net sales realisation (₹ crore)', data: pair(cl, D.circles.map(c => n2(c.cur.nsr)), D.circles.map(c => n2(pv(c, 'nsr'))), MIS_COL.inc, M), options: yCr }, 760, 380);
+  out.rUnit = await chartPng({ title: 'Circle-wise units transmitted (MU)', data: pair(cl, D.circles.map(c => n2(c.cur.units)), D.circles.map(c => n2(pv(c, 'units'))), MIS_COL.unit, M), options: { scales: { y: { beginAtZero: true } } } }, 760, 380);
+  out.rProf = await chartPng({ title: 'Circle-wise margin per unit (₹/kWh)', data: pair(cl, D.circles.map(c => n4(c.cur.mu)), D.circles.map(c => n4(pv(c, 'mu'))), MIS_COL.prof, M), options: { scales: { y: { title: { display: true, text: '₹ per kWh' } } } } }, 760, 380);
+  out.rMix = await chartPng({ title: 'Circle-wise expense mix this year (₹ crore)', data: { labels: cl, datasets: MIS_LINES.map(([k, l], i) => ({ label: l, data: D.circles.map(c => n2(c.cur.lines[k])), backgroundColor: MIS_COL.mix[i] })) }, options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, title: { display: true, text: '₹ crore' } } } } }, 1100, 460);
+  const dl = D.divisions.map(d => d.short + ' (' + d.circle + ')'); const H = Math.max(600, D.divisions.length * 24 + 120);
+  const hz = t => ({ indexAxis: 'y', scales: { x: { beginAtZero: true, title: { display: true, text: t } }, y: { ticks: { font: { size: 11 } } } } });
+  out.dProf = await chartPng({ title: 'Division-wise margin per unit (₹/kWh)', data: pair(dl, D.divisions.map(d => n4(d.cur.mu)), D.divisions.map(d => n4(d.prev ? d.prev.mu : 0)), MIS_COL.prof, M), options: hz('₹ per kWh') }, 900, H);
+  out.dCos = await chartPng({ title: 'Division-wise cost of sales (₹ crore)', data: pair(dl, D.divisions.map(d => n2(d.cur.cos)), D.divisions.map(d => n2(d.prev ? d.prev.cos : 0)), MIS_COL.exp, M), options: hz('₹ crore') }, 900, H);
+  out.dUnit = await chartPng({ title: 'Division-wise units transmitted (MU)', data: pair(dl, D.divisions.map(d => n2(d.cur.units)), D.divisions.map(d => n2(d.prev ? d.prev.units : 0)), MIS_COL.unit, M), options: hz('MU') }, 900, H);
+  const half = Math.ceil(D.divisions.length / 2);
+  for (const [k, t, f, col, ax] of [['dProf', 'Division-wise margin per unit (₹/kWh)', 'mu', MIS_COL.prof, '₹ per kWh'], ['dCos', 'Division-wise cost of sales (₹ crore)', 'cos', MIS_COL.exp, '₹ crore'], ['dUnit', 'Division-wise units transmitted (MU)', 'units', MIS_COL.unit, 'MU']]) {
+    for (const [j, part] of [[1, D.divisions.slice(0, half)], [2, D.divisions.slice(half)]]) {
+      const r = f === 'mu' ? n4 : n2;
+      out[k + j] = await chartPng({ title: t + ' — part ' + j + ' of 2', data: pair(part.map(d => d.short + ' (' + d.circle + ')'), part.map(d => r(d.cur[f])), part.map(d => r(d.prev ? d.prev[f] : 0)), col, M), options: hz(ax) }, 1300, 900);
+    }
+  }
+  out.perCircle = {};
+  for (const c of D.circles) {
+    const ds = D.divisions.filter(d => c.divs.includes(d.name)); const l = ds.map(d => d.short);
+    out.perCircle[c.name] = {
+      cos: await chartPng({ title: 'Cost of sales (₹ crore)', data: pair(l, ds.map(d => n2(d.cur.cos)), ds.map(d => n2(d.prev ? d.prev.cos : 0)), MIS_COL.exp, M), options: yCr }, 560, 300),
+      nsr: await chartPng({ title: 'Net sales realisation (₹ crore)', data: pair(l, ds.map(d => n2(d.cur.nsr)), ds.map(d => n2(d.prev ? d.prev.nsr : 0)), MIS_COL.inc, M), options: yCr }, 560, 300),
+      unit: await chartPng({ title: 'Units transmitted (MU)', data: pair(l, ds.map(d => n2(d.cur.units)), ds.map(d => n2(d.prev ? d.prev.units : 0)), MIS_COL.unit, M), options: { scales: { y: { beginAtZero: true } } } }, 560, 300),
+      prof: await chartPng({ title: 'Margin per unit (₹/kWh)', data: pair(l, ds.map(d => n4(d.cur.mu)), ds.map(d => n4(d.prev ? d.prev.mu : 0)), MIS_COL.prof, M), options: {} }, 560, 300)
+    };
+  }
+  return out;
+}
+const pctCh = (a, b) => b ? (a / b - 1) * 100 : null;
+function misKpiRows(C) {
+  const P = C.prev || {}; const r = (l, k, d) => [l, C.cur[k], P[k] != null ? P[k] : null, P[k] != null ? C.cur[k] - P[k] : null, P[k] && k !== 'mpct' ? pctCh(C.cur[k], P[k]) : null, d];
+  return [r('Net sales realisation (₹ crore)', 'nsr', 2), r('Cost of sales (₹ crore)', 'cos', 2), r('Margin (₹ crore)', 'margin', 2), r('Margin % of net sales', 'mpct', 2), r('Units transmitted (MU)', 'units', 2), r('Total capacity (MVA)', 'cap', 0), r('Cost per kWh (₹)', 'cu', 4), r('Net sales per kWh (₹)', 'nu', 4), r('Margin per kWh (₹)', 'mu', 4)];
+}
+function misUnitRows(list) { return list.map(x => { const p = x.prev || {}; return [x.name, x.circle || null, x.district || null, x.cur.units, p.units ?? null, x.cur.cos, p.cos ?? null, pctCh(x.cur.cos, p.cos), x.cur.nsr, p.nsr ?? null, x.cur.margin, p.margin ?? null, x.cur.mpct, x.cur.cu, p.cu ?? null, x.cur.mu, p.mu ?? null]; }); }
+async function misExcel() {
+  try {
+    busy('Preparing MIS report (Excel)…');
+    await needLib('chart', () => window.Chart); await needLib('excel', () => window.ExcelJS);
+    const M = ST.M, D = misData(), CH = await misCharts(D);
+    const wb = new ExcelJS.Workbook(); wb.creator = 'GETCO Cost Records System'; wb.created = new Date();
+    const NAVY = 'FF0B2A4A';
+    const title = (ws, t, sub) => { ws.getCell('A1').value = M.company; ws.getCell('A1').font = { bold: true, size: 14, color: { argb: NAVY } }; ws.getCell('A2').value = t; ws.getCell('A2').font = { bold: true, size: 12 }; ws.getCell('A3').value = sub; ws.getCell('A3').font = { italic: true, color: { argb: 'FF5E6B78' } }; };
+    const head = (ws, row, cols, fill) => { const r = ws.getRow(row); cols.forEach((c, i) => { const cell = r.getCell(i + 1); cell.value = c; cell.font = { bold: true, color: { argb: 'FFFFFFFF' } }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fill || NAVY } }; cell.alignment = { wrapText: true, vertical: 'middle', horizontal: i ? 'center' : 'left' }; cell.border = { bottom: { style: 'thin' } }; }); r.height = 32; };
+    const body = (ws, start, rows, fmts, totIdx) => rows.forEach((vals, i) => { const r = ws.getRow(start + i); vals.forEach((v, j) => { const c = r.getCell(j + 1); c.value = v == null || (typeof v === 'number' && !isFinite(v)) ? null : v; if (typeof v === 'number' && fmts[j]) c.numFmt = fmts[j]; c.border = { bottom: { style: 'hair', color: { argb: 'FFD0D7DE' } } }; if (i === totIdx) c.font = { bold: true }; }); });
+    const img = (ws, url, col, row, w, h) => { const id = wb.addImage({ base64: url, extension: 'png' }); ws.addImage(id, { tl: { col, row }, ext: { width: w, height: h } }); };
+    const F2 = '#,##0.00;[Red]-#,##0.00', F0 = '#,##0', F4 = '0.0000', P1 = '0.0"%";[Red]-0.0"%"';
+    // Company
+    const s1 = wb.addWorksheet('Company', { views: [{ showGridLines: false }] });
+    title(s1, 'MIS Report — Company as a whole — FY ' + M.fy, 'Compared with last year (FY ' + M.prevFy + '). Amounts in ₹ crore.');
+    head(s1, 5, ['Particulars', 'This year', 'Last year', 'Change', 'Change %']);
+    const kr = misKpiRows(D.company); body(s1, 6, kr.map(r => r.slice(0, 5)), [null, F2, F2, F2, P1]);
+    kr.forEach((r, i) => { for (const j of [2, 3, 4]) { if (r[5] === 4) s1.getRow(6 + i).getCell(j).numFmt = F4; if (r[5] === 0) s1.getRow(6 + i).getCell(j).numFmt = F0; } });
+    const er = 6 + kr.length + 2; head(s1, er, ['Expense line', 'This year', 'Last year', 'Change', 'Change %', 'Share of cost of sales %']);
+    const C = D.company, CP = C.prev || { lines: {} };
+    const exRows = MIS_LINES.map(([k, l]) => [l, C.cur.lines[k], CP.lines[k] ?? null, CP.lines[k] != null ? C.cur.lines[k] - CP.lines[k] : null, pctCh(C.cur.lines[k], CP.lines[k]), C.cur.cos ? C.cur.lines[k] / C.cur.cos * 100 : null]);
+    exRows.push(['Cost of sales', C.cur.cos, CP.cos ?? null, CP.cos != null ? C.cur.cos - CP.cos : null, pctCh(C.cur.cos, CP.cos), 100]);
+    body(s1, er + 1, exRows, [null, F2, F2, F2, P1, P1], exRows.length - 1);
+    s1.columns = [{ width: 34 }, { width: 14 }, { width: 14 }, { width: 13 }, { width: 11 }, { width: 14 }];
+    img(s1, CH.cExp, 7, 4, 640, 320); img(s1, CH.cInc, 7, 22, 640, 320); img(s1, CH.cUnit, 7, 40, 640, 320); img(s1, CH.cProf, 7, 58, 640, 320);
+    // Circles and divisions
+    const uCols = (withDiv) => [withDiv ? 'Division' : 'Circle', 'Circle', 'District', 'Units MU this year', 'Units MU last year', 'Cost of sales this year', 'Cost of sales last year', 'Cost change %', 'Net sales this year', 'Net sales last year', 'Margin this year', 'Margin last year', 'Margin % of net sales', 'Cost per kWh this year', 'Cost per kWh last year', 'Margin per kWh this year', 'Margin per kWh last year'];
+    const uF = [null, null, null, F2, F2, F2, F2, P1, F2, F2, F2, F2, P1, F4, F4, F4, F4];
+    const sumRow = (name, list) => { const t = { units: 0, cos: 0, nsr: 0, margin: 0 }, p = { units: 0, cos: 0, nsr: 0, margin: 0 }; for (const x of list) { for (const k in t) { t[k] += x.cur[k]; p[k] += x.prev ? x.prev[k] : 0; } } return [name, null, null, t.units, p.units, t.cos, p.cos, pctCh(t.cos, p.cos), t.nsr, p.nsr, t.margin, p.margin, t.nsr ? t.margin / t.nsr * 100 : null, t.units ? t.cos / (t.units * 1e6) * 1e7 : null, p.units ? p.cos / (p.units * 1e6) * 1e7 : null, t.units ? t.margin / (t.units * 1e6) * 1e7 : null, p.units ? p.margin / (p.units * 1e6) * 1e7 : null]; };
+    const s2 = wb.addWorksheet('Circles', { views: [{ state: 'frozen', ySplit: 5, showGridLines: false }] });
+    title(s2, 'MIS Report — Circle-wise — FY ' + M.fy, 'Amounts in ₹ crore; units in MU; rates in ₹ per kWh.');
+    const cols2 = uCols(false); cols2.splice(1, 2); head(s2, 5, cols2, 'FF3B6D11');
+    const cRows = misUnitRows(D.circles).map(r => { r.splice(1, 2); return r; }); const cTot = sumRow('Company total', D.circles); cTot.splice(1, 2);
+    body(s2, 6, [...cRows, cTot], uF.slice(0, 1).concat(uF.slice(3)), cRows.length);
+    const er2 = 6 + cRows.length + 3; head(s2, er2, ['Circle', ...MIS_LINES.map(l => l[1] + ' this year'), 'Cost of sales'], 'FF185FA5');
+    body(s2, er2 + 1, D.circles.map(c => [c.name, ...MIS_LINES.map(([k]) => c.cur.lines[k]), c.cur.cos]), [null, ...MIS_LINES.map(() => F2), F2]);
+    s2.columns = [{ width: 28 }, ...Array(14).fill({ width: 13 })];
+    let rr = er2 + D.circles.length + 3;
+    img(s2, CH.rCos, 0, rr, 640, 320); img(s2, CH.rNsr, 8, rr, 640, 320); rr += 18; img(s2, CH.rUnit, 0, rr, 640, 320); img(s2, CH.rProf, 8, rr, 640, 320); rr += 18; img(s2, CH.rMix, 0, rr, 980, 410);
+    const s3 = wb.addWorksheet('Divisions', { views: [{ state: 'frozen', ySplit: 5, xSplit: 1, showGridLines: false }] });
+    title(s3, 'MIS Report — Division-wise — FY ' + M.fy, 'Amounts in ₹ crore; units in MU; rates in ₹ per kWh. Use the filter arrows to sort or pick a circle.');
+    head(s3, 5, uCols(true), 'FF534AB7');
+    const dRows = misUnitRows(D.divisions); body(s3, 6, [...dRows, sumRow('Company total', D.divisions)], uF, dRows.length);
+    s3.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5 + dRows.length, column: 17 } };
+    const er3 = 6 + dRows.length + 3; head(s3, er3, ['Division', 'Circle', ...MIS_LINES.map(l => l[1] + ' this year'), 'Cost of sales'], 'FF185FA5');
+    body(s3, er3 + 1, D.divisions.map(d => [d.name, d.circle, ...MIS_LINES.map(([k]) => d.cur.lines[k]), d.cur.cos]), [null, null, ...MIS_LINES.map(() => F2), F2]);
+    s3.columns = [{ width: 30 }, { width: 16 }, { width: 16 }, ...Array(14).fill({ width: 13 })];
+    const ih = Math.round(720 * (Math.max(600, D.divisions.length * 24 + 120) / 900)); let r3 = er3 + D.divisions.length + 3;
+    img(s3, CH.dProf, 0, r3, 720, ih); img(s3, CH.dCos, 6, r3, 720, ih); img(s3, CH.dUnit, 12, r3, 720, ih);
+    const s4 = wb.addWorksheet('Notes', { views: [{ showGridLines: false }] });
+    [['GETCO MIS Report — FY ' + M.fy], ['Made by the GETCO Cost Records System on ' + new Date().toLocaleString('en-IN') + '.'], ['Data: ' + ST.srcNote], ['This year figures are from Part C-1 and C-2 as computed by the system. Last year figures are the filed FY ' + M.prevFy + ' annexure held in the system.'], ['Margin = Net sales realisation − Cost of sales. Rates per kWh = amount ÷ units transmitted.'], ['Divisions include their share of HO, SLDC and circle office costs, so circle and company totals equal the sum of their divisions.']].forEach((r, i) => { s4.getCell('A' + (i + 1)).value = r[0]; if (!i) s4.getCell('A1').font = { bold: true, size: 13, color: { argb: NAVY } }; });
+    s4.getColumn(1).width = 120;
+    const buf = await wb.xlsx.writeBuffer(); busy();
+    await downloads.save({ filename: 'GETCO MIS Report FY ' + M.fy + '.xlsx', data: new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) });
+  } catch (e) { busy(); if (e.code !== 'declined') alertMsg('Could not make the MIS report: ' + (e.code || e.message)); }
+}
+async function misPdf() {
+  try {
+    busy('Preparing MIS report (PDF)…');
+    await needLib('chart', () => window.Chart); await needLib('jspdf', () => window.jspdf); await needLib('autotable', () => window.jspdf && window.jspdf.jsPDF.API.autoTable);
+    const M = ST.M, D = misData(); ST.chartFmt = 'image/jpeg'; let CH; try { CH = await misCharts(D); } finally { ST.chartFmt = null; }
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4', compress: true }); const W = 842, H = 595;
+    const t = s => String(s).replace(/₹/g, 'Rs.');
+    const n = (v, d = 2) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const pc = v => v == null || !isFinite(v) ? '—' : (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+    const band = (title, col) => { doc.setFillColor(...col); doc.rect(0, 0, W, 46, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(t(title), 30, 29); doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.text(t(M.company + ' · FY ' + M.fy), W - 30, 29, { align: 'right' }); doc.setTextColor(16, 20, 24); };
+    const NAVY = [11, 42, 74], BLUE = [24, 95, 165], GREEN = [59, 109, 17], TEAL = [15, 110, 86], PURP = [83, 74, 183];
+    const tbl = (y, head, rows, col, opt = {}) => doc.autoTable(Object.assign({ startY: y, head: [head], body: rows, theme: 'grid', styles: { fontSize: 8, cellPadding: 3, lineColor: [208, 215, 222], lineWidth: .4 }, headStyles: { fillColor: col, textColor: 255, fontStyle: 'bold', halign: 'center' }, columnStyles: { 0: { halign: 'left' } }, margin: { left: 30, right: 30 }, didParseCell: d => { if (d.section === 'body' && d.column.index > 0 && !opt.textCols?.includes(d.column.index)) d.cell.styles.halign = 'right'; if (d.section === 'body' && opt.boldLast && d.row.index === rows.length - 1) d.cell.styles.fontStyle = 'bold'; } }, opt.extra || {}));
+    const pic = (url, x, y, w, h) => doc.addImage(url, 'JPEG', x, y, w, h, undefined, 'FAST');
+    // cover
+    doc.setFillColor(...NAVY); doc.rect(0, 0, W, H, 'F'); doc.setFillColor(255, 216, 74); doc.rect(0, 360, W, 8, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(34); doc.text('MIS Report', 50, 150); doc.setFontSize(18); doc.text(t(M.company), 50, 185);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(13); doc.text('FY ' + M.fy + ' compared with FY ' + M.prevFy, 50, 212); doc.text('Company as a whole · ' + D.circles.length + ' circles · ' + D.divisions.length + ' divisions', 50, 232);
+    const C = D.company, P = C.prev || {};
+    [['Net sales', 'Rs. ' + n(C.cur.nsr) + ' Cr', pc(pctCh(C.cur.nsr, P.nsr)), GREEN], ['Cost of sales', 'Rs. ' + n(C.cur.cos) + ' Cr', pc(pctCh(C.cur.cos, P.cos)), BLUE], ['Margin', 'Rs. ' + n(C.cur.margin) + ' Cr', pc(pctCh(C.cur.margin, P.margin)), PURP], ['Units transmitted', n(C.cur.units) + ' MU', pc(pctCh(C.cur.units, P.units)), TEAL]].forEach(([l, v, c, col], i) => { const x = 50 + i * 190; doc.setFillColor(...col); doc.roundedRect(x, 260, 175, 80, 8, 8, 'F'); doc.setFontSize(10); doc.text(l, x + 12, 280); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(v, x + 12, 304); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(c + ' vs last year', x + 12, 326); });
+    doc.setFontSize(9); doc.text('Made by the GETCO Cost Records System on ' + new Date().toLocaleString('en-IN'), 50, 400); doc.text(t('Amounts in Rs. crore. Last year = filed FY ' + M.prevFy + ' annexure.'), 50, 414);
+    // company
+    doc.addPage(); band('1. Company as a whole', NAVY);
+    tbl(62, ['Particulars', 'This year', 'Last year', 'Change', 'Change %'], misKpiRows(C).map(r => [t(r[0]), n(r[1], r[5]), n(r[2], r[5]), n(r[3], r[5]), pc(r[4])]), NAVY, { extra: { tableWidth: 380 } });
+    const CP = C.prev || { lines: {} };
+    tbl(62, ['Expense line (Rs. crore)', 'This year', 'Last year', 'Change %', 'Share %'], [...MIS_LINES.map(([k, l]) => [l, n(C.cur.lines[k]), n(CP.lines[k]), pc(pctCh(C.cur.lines[k], CP.lines[k])), n(C.cur.cos ? C.cur.lines[k] / C.cur.cos * 100 : 0, 1)]), ['Cost of sales', n(C.cur.cos), n(CP.cos), pc(pctCh(C.cur.cos, CP.cos)), '100.0']], BLUE, { boldLast: true, extra: { tableWidth: 380, margin: { left: 432 } } });
+    doc.addPage(); band('1. Company as a whole — graphs', NAVY);
+    pic(CH.cExp, 30, 60, 380, 190); pic(CH.cInc, 432, 60, 380, 190); pic(CH.cUnit, 30, 280, 380, 190); pic(CH.cProf, 432, 280, 380, 190);
+    // circles
+    doc.addPage(); band('2. Circle-wise', GREEN);
+    const cr2 = misUnitRows(D.circles);
+    tbl(62, ['Circle', 'Units MU', 'Units LY', 'Cost Rs. Cr', 'Cost LY', 'Cost ch.', 'Net sales', 'Net sales LY', 'Margin', 'Margin LY', 'Margin %', 'Rs./kWh cost', 'Rs./kWh margin', 'Margin LY'], cr2.map(r => [r[0], n(r[3]), n(r[4]), n(r[5]), n(r[6]), pc(r[7]), n(r[8]), n(r[9]), n(r[10]), n(r[11]), n(r[12], 1), n(r[13], 4), n(r[15], 4), n(r[16], 4)]), GREEN);
+    doc.addPage(); band('2. Circle-wise — graphs', GREEN);
+    pic(CH.rCos, 30, 60, 380, 190); pic(CH.rNsr, 432, 60, 380, 190); pic(CH.rUnit, 30, 280, 380, 190); pic(CH.rProf, 432, 280, 380, 190);
+    doc.addPage(); band('2. Circle-wise — expense mix', GREEN); pic(CH.rMix, 40, 70, 760, 318);
+    tbl(400, ['Circle', ...MIS_LINES.map(l => l[1].replace(' (EHV)', ''))], D.circles.map(c => [c.short, ...MIS_LINES.map(([k]) => n(c.cur.lines[k]))]), BLUE, { extra: { styles: { fontSize: 6.5, cellPadding: 1.5 } } });
+    // divisions
+    doc.addPage(); band('3. Division-wise', PURP);
+    const dr = misUnitRows(D.divisions);
+    tbl(62, ['Division', 'Circle', 'District', 'Units MU', 'Units LY', 'Cost Rs. Cr', 'Cost LY', 'Cost ch.', 'Net sales', 'Margin', 'Margin LY', 'Margin %', 'Rs./kWh cost', 'Rs./kWh margin', 'Margin LY'], dr.map(r => [r[0], r[1], r[2], n(r[3]), n(r[4]), n(r[5]), n(r[6]), pc(r[7]), n(r[8]), n(r[10]), n(r[11]), n(r[12], 1), n(r[13], 4), n(r[15], 4), n(r[16], 4)]), PURP, { textCols: [1, 2], extra: { styles: { fontSize: 7, cellPadding: 2 } } });
+    for (const [k, lab] of [['dProf', 'margin per unit'], ['dCos', 'cost of sales'], ['dUnit', 'units transmitted']]) for (const j of [1, 2]) { doc.addPage(); band('3. Division-wise — ' + lab + ' (' + j + '/2)', PURP); const hh = 515, ww = hh * 1300 / 900; pic(CH[k + j], (W - ww) / 2, 58, ww, hh); }
+    // per circle
+    D.circles.forEach((c, i) => {
+      doc.addPage(); band(`4.${i + 1} ${c.name} — its divisions`, BLUE);
+      const ds = D.divisions.filter(d => c.divs.includes(d.name));
+      tbl(56, ['Division', 'Units MU', 'Units LY', 'Cost Rs. Cr', 'Cost LY', 'Net sales', 'Net sales LY', 'Margin', 'Margin LY', 'Margin Rs./kWh', 'LY'], [...misUnitRows(ds), misUnitRows([c])[0]].map((r, j, a) => [j === a.length - 1 ? 'Circle total' : r[0], n(r[3]), n(r[4]), n(r[5]), n(r[6]), n(r[8]), n(r[9]), n(r[10]), n(r[11]), n(r[15], 4), n(r[16], 4)]), BLUE, { boldLast: true, extra: { styles: { fontSize: 7.5, cellPadding: 2 } } });
+      const y0 = doc.lastAutoTable.finalY + 8, hh = Math.min(200, (H - 24 - y0) / 2 - 4), ww = hh * 560 / 300;
+      const pcC = CH.perCircle[c.name]; const xL = (W - 2 * ww - 16) / 2;
+      pic(pcC.cos, xL, y0, ww, hh); pic(pcC.nsr, xL + ww + 16, y0, ww, hh); pic(pcC.unit, xL, y0 + hh + 6, ww, hh); pic(pcC.prof, xL + ww + 16, y0 + hh + 6, ww, hh);
+    });
+    const np = doc.getNumberOfPages(); for (let i = 2; i <= np; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(110); doc.text('GETCO MIS Report FY ' + M.fy + ' · Page ' + i + ' of ' + np, W - 30, H - 14, { align: 'right' }); }
+    const blob = doc.output('blob'); busy();
+    await downloads.save({ filename: 'GETCO MIS Report FY ' + M.fy + '.pdf', data: blob });
+  } catch (e) { busy(); if (e.code !== 'declined') alertMsg('Could not make the MIS report: ' + (e.code || e.message)); }
 }
 
 // ---------------- Inputs & checks ----------------

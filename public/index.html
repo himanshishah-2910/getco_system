@@ -75,6 +75,16 @@ details summary{cursor:pointer;color:var(--link);font-size:13px;margin-top:6px}
 .note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px}
 .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--sub)}
 .hide{display:none!important}
+tr.adjrow td,.adjrow{background:light-dark(#fde7ef,#3a1a26)}
+.period{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:4px 8px;font-size:13px;font-weight:700}
+.period select{min-height:34px;font-size:14px}
+.banner{border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:14px;background:light-dark(#fff4d6,#33290f);border:1px solid light-dark(#f0d48a,#5c4a1a)}
+.modal{position:fixed;inset:0;background:rgba(10,20,30,.45);z-index:70;display:grid;place-items:center;padding:16px}
+.modal .box{background:var(--bg);border-radius:14px;max-width:880px;width:100%;max-height:90vh;overflow:auto;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--sub);font-weight:600}
+input[type=number],textarea{font:inherit;font-size:15px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+.chip.st-draft{background:#8a6d1a}.chip.st-applied{background:#0F6E56}.chip.st-discarded{background:#7a7a7a}.chip.st-undone{background:#7a7a7a}
 #busy{position:fixed;inset:auto 16px 16px auto;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:60;font-weight:600}
 /* THEME (Dec 2026): navy header, one professional colour per section, raised 3D tabs */
 body{--acc:#185FA5;--acct:light-dark(#E6F1FB,#0f2a44)}
@@ -137,6 +147,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
   <div class="bar">
     <div><h1>GETCO Cost Records</h1><div class="sub" id="subtitle">Part C-1, C-2 and D-2 · loading…</div></div>
     <span class="sp"></span>
+    <span class="period" id="periodBox"><span>Period</span><select id="periodSel" aria-label="Year and quarter"></select></span>
     <span class="pill role hide" id="rolepill"></span>
     <span class="pill" id="srcpill">—</span>
     <button id="btnXlsx" class="hide">Download Excel</button>
@@ -151,6 +162,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 <aside id="drawer" aria-hidden="true"><header><h3 id="dtitle">Trace</h3><span class="sp"></span><button id="dclose">Close</button></header><div class="body" id="dbody"></div></aside>
 <div id="busy" class="hide"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="cfg-core.js"></script>
 <script src="engine.js"></script>
 <script>
 {
@@ -160,9 +172,10 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp
 const inr = (v, d = 0) => { if (v == null || isNaN(v)) return '—'; const s = Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); return (v < 0 ? '−' : '') + s; };
 const lakh = v => inr(Math.round((v || 0) / 1e3) / 100, 2);
 const cr = v => inr((v || 0) / 1e7, 2);
-const ST = { M: null, X: null, R: null, settings: { lvNav: 'filed', grantFormula: 'filed', incentiveInPool: false, autoNewEhvAssets: true, autoNewEhvPayroll: false, autoNewEhvUtil: false }, lvl: 'company', id: null, src: 'empty', srcNote: '', pending: {}, sort: { k: 'cosu', d: -1 }, traceSel: null, mapTab: 'heads', filter: '' };
+const CFG = window.GETCO_CFG;
+const SETTINGS_DEFAULT = { lvNav: 'filed', grantFormula: 'filed', incentiveInPool: false, autoNewEhvAssets: true, autoNewEhvPayroll: false, autoNewEhvUtil: false };
+const ST = { mapNeed: {}, Mbase: null, cfg: CFG.emptyCfg(), period: '2025-26-Q4', periods: [], snaps: {}, EXT: {}, applied: null, M: null, X: null, R: null, settings: Object.assign({}, SETTINGS_DEFAULT), lvl: 'company', id: null, src: 'empty', srcNote: '', pending: {}, sort: { k: 'cosu', d: -1 }, traceSel: null, mapTab: 'heads', filter: '' };
 const busy = t => { const b = $('#busy'); if (t) { b.textContent = t; b.classList.remove('hide'); } else b.classList.add('hide'); };
-try { const s = JSON.parse(localStorage.getItem('getco.settings') || 'null'); if (s) Object.assign(ST.settings, s); } catch (e) {}
 
 // ---------------- data loading ----------------
 const MODE = { server: false, role: null, shared: false };
@@ -193,11 +206,14 @@ async function boot() {
   try {
     if (!(await detectMode())) return;
     const m = await getJSON('masters');
-    ST.M = m; ST.X = emptyX(); ST.src = 'empty'; ST.srcNote = 'No data yet. Upload the 8 Excel files.';
+    ST.Mbase = m; ST.X = emptyX(); ST.src = 'empty'; ST.srcNote = 'No data yet. Upload the 8 Excel files.';
+    await loadCfg(); await listPeriods();
+    try { const sp = localStorage.getItem('getco.period'); if (sp && CFG.parsePeriod(sp) && (isAdmin() || ST.periods.includes(sp))) ST.period = sp; else if (ST.periods.length && !ST.periods.includes(ST.period)) ST.period = ST.periods[ST.periods.length - 1]; } catch (e) {}
+    applyPeriod(); periodPicker();
     try { if (localStorage.getItem('getco.epoch') !== DATA_EPOCH) { localStorage.removeItem('getco.extract'); localStorage.setItem('getco.epoch', DATA_EPOCH); } } catch (e) {}
-    try { const saved = localStorage.getItem('getco.extract'); if (saved) { const s = JSON.parse(saved); if (s && s.tb) { ST.X = s; ST.src = 'uploaded'; ST.srcNote = 'Your upload of ' + new Date(s.meta.parsedAt).toLocaleString('en-IN') + ' (this browser)'; } } } catch (e) {}
+    try { const saved = localStorage.getItem('getco.extract'); if (saved) { const s = JSON.parse(saved); if (s && s.tb && ((s.meta && s.meta.period) || '2025-26-Q4') === ST.period) { ST.X = s; ST.src = 'uploaded'; ST.srcNote = 'Your upload of ' + new Date(s.meta.parsedAt).toLocaleString('en-IN') + ' (this browser)'; } } } catch (e) {}
     run(); route();
-    loadShared();
+    await loadShared(); await loadSnaps();
   } catch (e) { $('#main').innerHTML = '<div class="card"><h2>Could not load data</h2><p>' + esc(e.message) + '</p></div>'; }
 }
 let db = null;
@@ -206,10 +222,10 @@ async function loadShared() {
   if (MODE.server) {
     if (!MODE.shared) return;
     try {
-      const r = await fetch('/api/run', { credentials: 'same-origin' }); if (!r.ok) return;
+      const r = await fetch('/api/run?p=' + ST.period, { credentials: 'same-origin' }); if (!r.ok) return;
       const x = await r.json(); if (!x || !x.tb) return;
       if (ST.src === 'uploaded' && ST.X.meta && ST.X.meta.parsedAt >= x.meta.parsedAt) return;
-      ST.X = x; ST.src = 'shared'; ST.srcNote = 'Shared run saved ' + new Date(x.meta.parsedAt).toLocaleString('en-IN'); run(); route();
+      ST.X = x; ST.src = 'shared'; ST.srcNote = 'Saved run of ' + periodLabel(ST.period) + ' (' + new Date(x.meta.parsedAt).toLocaleString('en-IN') + ')'; applyPeriod(); run(); route();
     } catch (e) {}
     return;
   }
@@ -233,9 +249,10 @@ async function saveShared() {
     if (MODE.role !== 'admin') { out.textContent = 'Only the admin login can save a run for everyone.'; return; }
     try {
       out.textContent = 'Saving…';
-      const r = await fetch('/api/run', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ST.X) });
+      ST.X.meta.period = ST.period; ST.X.meta.snap = makeSnap();
+      const r = await fetch('/api/run?p=' + ST.period, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ST.X) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok) { ST.src = 'shared'; ST.srcNote = 'Saved on the server ' + new Date(ST.X.meta.parsedAt).toLocaleString('en-IN') + ' — everyone sees this run'; $('#srcpill').textContent = 'Data: ' + ST.srcNote; out.textContent = 'Saved on the server. Everyone who signs in, on any link, now sees this run.'; }
+      if (r.ok) { ST.src = 'shared'; ST.srcNote = 'Saved run of ' + periodLabel(ST.period) + ' (' + new Date(ST.X.meta.parsedAt).toLocaleString('en-IN') + ')'; $('#srcpill').textContent = 'Data: ' + ST.srcNote; out.textContent = 'Saved on the server for ' + periodLabel(ST.period) + '. Everyone who signs in now sees this run.'; if (!ST.periods.includes(ST.period)) { ST.periods.push(ST.period); ST.periods.sort(); periodPicker(); } }
       else out.innerHTML = '<b style="color:#b42318">NOT saved on the server (' + esc(j.error || ('error ' + r.status)) + '). The data is only in this browser.</b> Click "Save this run for everyone" to try again.';
     } catch (e) { out.innerHTML = '<b style="color:#b42318">NOT saved on the server (' + esc(e.message) + '). The data is only in this browser.</b>'; }
     return;
@@ -252,11 +269,11 @@ async function saveShared() {
 }
 function run() {
   const miss = missingFiles(ST.X);
-  if (miss.length) { ST.R = null; $('#subtitle').textContent = 'FY ' + ST.M.fy + ' · Part C-1, C-2 and D-2 · waiting for ' + miss.length + ' of 8 files'; $('#srcpill').textContent = 'Data: ' + ST.srcNote; return; }
-  try { ST.R = G.compute(ST.M, ST.X, ST.settings); }
+  if (miss.length) { ST.R = null; $('#subtitle').textContent = periodLabel(ST.period) + ' · Part C-1, C-2 and D-2 · waiting for ' + miss.length + ' of 8 files'; $('#srcpill').textContent = 'Data: ' + ST.srcNote; return; }
+  try { ST.R = G.compute(ST.M, ST.X, ST.settings, ST.EXT); }
   catch (e) { ST.R = null; $('#main').innerHTML = '<div class="card"><h2>Computation stopped</h2><p>' + esc(e.message) + '</p></div>'; return; }
   const c = ST.R.out.company.c2;
-  $('#subtitle').textContent = 'FY ' + ST.M.fy + ' · Part C-1, C-2 and D-2 · ' + ST.R.state.divList.length + ' divisions, ' + ST.R.state.circles.length + ' circles';
+  $('#subtitle').textContent = periodLabel(ST.period) + ' · Part C-1, C-2 and D-2 · ' + ST.R.state.divList.length + ' divisions, ' + ST.R.state.circles.length + ' circles';
   $('#srcpill').textContent = 'Data: ' + ST.srcNote;
 }
 
@@ -264,6 +281,7 @@ function run() {
 const TABS = ['inputs', 'c1', 'c2', 'd2', 'trace', 'mis', 'map', 'masters'];
 const ADMIN_TABS = ['inputs', 'masters'];
 function route() {
+  if (!ST.M) return;
   if (!ST.R && location.hash !== '#inputs') { /* fall through */ }
   let t = location.hash.slice(1);
   const allowed = TABS.filter(x => isAdmin() || !ADMIN_TABS.includes(x));
@@ -272,7 +290,9 @@ function route() {
   document.body.dataset.tab = t;
   for (const a of document.querySelectorAll('#tabs a')) { if (a.getAttribute('href') === '#' + t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   if (!ST.R && !ADMIN_TABS.includes(t)) { $('#main').innerHTML = '<div class="card"><h2>Data is not ready yet</h2><p>The admin has not uploaded this year\'s 8 Excel files yet. Please check again later.</p></div>'; return; }
-  ({ inputs: renderInputs, c1: renderC1, c2: renderC2, d2: renderD2, trace: renderTrace, mis: renderMIS, map: renderMap, masters: renderMasters })[t]();
+  const EXT_R = window.GETCOExt || {};
+  ({ inputs: renderInputs, c1: renderC1, c2: renderC2, d2: renderD2, trace: renderTrace, mis: renderMIS, map: renderMap, masters: EXT_R.renderMasters || renderMasters })[t]();
+  if (EXT_R.afterRender) EXT_R.afterRender(t);
 }
 window.addEventListener('hashchange', route);
 
@@ -301,7 +321,7 @@ function renderC2() {
   const R = ST.R; const c = cur(); const p = prior(); const f = filed();
   const units = c.c1.units; const pu = p && p.c1 ? p.c1.units : 0;
   const rate = (v, u) => u ? inr(v / (u * 1000), 4) : '—';
-  const showF = ST.M.fy === '2025-26';
+  const showF = !!ST.M.filed.company;
   const rows = G.LINES.map(([k, no, nm]) => {
     const v = c.c2[k] || 0, pv = p ? p.c2[k] || 0 : null, fv = f ? f.c2[k] : null;
     const tot = ['total', 'cosp', 'tsa', 'coss', 'csbf', 'cos', 'margin'].includes(k);
@@ -338,7 +358,7 @@ function bindMatrix() { for (const a of document.querySelectorAll('[data-go]')) 
 
 // ---------------- Part C-1 ----------------
 function renderC1() {
-  const c = cur(); const p = prior(); const f = filed(); const showF = ST.M.fy === '2025-26';
+  const c = cur(); const p = prior(); const f = filed(); const showF = !!ST.M.filed.company;
   const mu = v => inr((v || 0) / 1000, 3);
   const rows = [
     ['1. Available Capacity', '', null, null, null, null, 1],
@@ -381,7 +401,7 @@ function c1matrix() {
 function renderD2() {
   const d = ST.R.d2; const P = ST.M.d2prior; const F = ST.M.d2filed; const pl = d.plCur;
   const line = (no, lab, v, pv, fv, cls = '') => `<tr class="${cls}"><td>${no}</td><td>${esc(lab)}</td><td class="n">${v == null ? '' : lakh(v)}</td><td class="n">${pv == null ? '' : lakh(pv)}</td><td class="n muted">${fv == null || v == null ? '' : inr(Math.round((v - fv) / 1e3) / 100, 2)}</td></tr>`;
-  const items = (arr, title) => `<div class="card"><h3>${title}</h3>${arr.map(it => `<div class="step"><div class="h"><span>${esc(it.label)}</span><span class="n">₹${lakh(it.v)} lakh</span></div>${it.note ? `<div class="src">${esc(it.note)}</div>` : ''}${it.heads ? `<details><summary>${Object.keys(it.heads).length} TB heads</summary><table><tbody>${Object.entries(it.heads).filter(([h, v]) => Math.abs(v) > 0.5).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([h, v]) => `<tr><td>${esc(h)}</td><td>${esc((ST.M.tbMap[h] || [])[1] || '')}</td><td class="n">${inr((it.sign || 1) * v)}</td></tr>`).join('')}</tbody></table></details>` : ''}</div>`).join('')}</div>`;
+  const items = (arr, title) => `<div class="card"><h3>${title}</h3>${arr.map(it => `<div class="step ${it.key === 'adj' || it.key === 'accr' ? 'adjrow' : ''}"><div class="h"><span>${esc(it.label)}</span><span class="n">₹${lakh(it.v)} lakh</span></div>${it.note ? `<div class="src">${esc(it.note)}</div>` : ''}${it.heads ? `<details><summary>${Object.keys(it.heads).length} TB heads</summary><table><tbody>${Object.entries(it.heads).filter(([h, v]) => Math.abs(v) > 0.5).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([h, v]) => `<tr><td>${esc(h)}</td><td>${esc((ST.M.tbMap[h] || [])[1] || '')}</td><td class="n">${inr((it.sign || 1) * v)}</td></tr>`).join('')}</tbody></table></details>` : ''}</div>`).join('')}</div>`;
   $('#main').innerHTML = `<h2>D-2 Profit Reconciliation <span class="small muted">(company as a whole, ₹ lakhs)</span></h2>
   <div class="kpis"><div class="kpi slab"><span>Profit as per financial accounts</span><b>₹${cr(d.financial)} Cr</b><span>${pl != null ? (Math.abs(pl - d.financial) < 1e5 ? 'Agrees with P&L profit before tax' : 'P&L shows ₹' + cr(pl) + ' Cr') : 'P&L file not loaded'}</span></div><div class="kpi"><span>Profit as per cost accounts</span><b>₹${cr(d.costProfit)} Cr</b></div><div class="kpi"><span>Incomes not in cost</span><b>₹${cr(d.income)} Cr</b></div><div class="kpi"><span>Expenses not in cost</span><b>₹${cr(d.expense)} Cr</b></div></div>
   <div class="scroll"><table><thead><tr><th>Sr</th><th>Particulars</th><th class="n">Current year ${esc(ST.M.fy)}</th><th class="n">Previous year ${esc(ST.M.prevFy)}</th><th class="n">System − filed</th></tr></thead><tbody>
@@ -411,9 +431,9 @@ function traceHTML(level, id, line) {
   }
   const unit = line.startsWith('c1') ? (line === 'c1.units' ? ' MWh' : ' KVA') : '';
   const money = !line.startsWith('c1');
-  const steps = T.steps.map((s, i) => `<div class="step"><div class="h"><span>${esc(s.label)}</span><span class="n">${money ? '₹' : ''}${inr(s.v)}${unit}</span></div><div class="src">${esc(s.src || '')}</div>${s.detail && s.detail.length ? `<details><summary>${s.detail.length} source rows</summary><table><tbody>${s.detail.map(d => `<tr><td>${esc(d.label)}</td><td class="n">${inr(d.v)}</td></tr>`).join('')}</tbody></table></details>` : ''}</div>`).join('');
+  const steps = T.steps.map((s, i) => `<div class="step"><div class="h"><span>${esc(s.label)}</span><span class="n">${money ? '₹' : ''}${inr(s.v)}${unit}</span></div><div class="src">${esc(s.src || '')}</div>${s.detail && s.detail.length ? `<details><summary>${s.detail.length} source rows</summary><table><tbody>${s.detail.map(d => `<tr class="${d.adj ? 'adjrow' : ''}"><td>${esc(d.label)}</td><td class="n">${inr(d.v)}</td></tr>`).join('')}</tbody></table></details>` : ''}</div>`).join('');
   const f = ST.M.filed.div[id]; const fv = f ? (line.startsWith('c1') ? f.c1[line.slice(3)] : f.c2[line]) : null;
-  return `${chain}${steps}<div class="step" style="border-color:var(--slab)"><div class="h"><span>Figure in the cost sheet</span><span class="n">${money ? '₹' : ''}${inr(T.value)}${unit}</span></div>${money ? `<div class="src">= ₹${lakh(T.value)} lakh${T.memoLast ? ' · the last step is a memo, not added' : ''}</div>` : ''}${ST.M.fy === '2025-26' && fv != null ? `<div class="src">Filed working: ${money ? '₹' : ''}${inr(fv)}${unit} · difference ${inr((T.value || 0) - fv)}</div>` : ''}</div>`;
+  return `${chain}${steps}<div class="step" style="border-color:var(--slab)"><div class="h"><span>Figure in the cost sheet</span><span class="n">${money ? '₹' : ''}${inr(T.value)}${unit}</span></div>${money ? `<div class="src">= ₹${lakh(T.value)} lakh${T.memoLast ? ' · the last step is a memo, not added' : ''}</div>` : ''}${fv != null ? `<div class="src">Filed working: ${money ? '₹' : ''}${inr(fv)}${unit} · difference ${inr((T.value || 0) - fv)}</div>` : ''}</div>`;
 }
 function openTrace(level, id, line) {
   const R = ST.R;
@@ -433,7 +453,7 @@ function renderTrace() {
   ST.traceSel = sel;
   const lines = [['c1.inst', 'C-1 Installed capacity'], ['c1.enh', 'C-1 Capacity enhanced'], ['c1.tot', 'C-1 Total capacity'], ['c1.units', 'C-1 Services (units)'], ...G.LINES.filter(l => traceable.has(l[0])).map(l => [l[0], 'C-2 ' + l[1] + '. ' + l[2]])];
   const entities = sel.level === 'company' ? [] : sel.level === 'circle' ? R.state.circles.map(c => c.name) : R.state.divList;
-  const tabs = [['heads', 'TB head mapping'], ['bases', 'Allocation bases'], ['ehv', 'EHV lists'], ['cap', 'Capacity & units mapping'], ['diff', 'System vs filed']];
+  const tabs = [['heads', 'TB head mapping'], ['bases', 'Allocation bases'], ['ehv', 'EHV lists'], ['cap', 'Capacity & units mapping'], ['diff', 'System vs filed'], ['adj', 'Adjustments register'], ['log', 'Masters change log']];
   $('#main').innerHTML = `<h2>Tracing &amp; mapping</h2>
   <div class="card"><h3>Trace a figure</h3><div class="row" style="margin:10px 0">
    <select id="tL" aria-label="Level">${[['div', 'Division'], ['circle', 'Circle'], ['company', 'Company']].map(([k, l]) => `<option value="${k}" ${sel.level === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -446,8 +466,10 @@ function renderTrace() {
   $('#tLn').onchange = e => { sel.line = e.target.value; renderTrace(); };
   for (const a of $('#tOut').querySelectorAll('[data-tr]')) a.onclick = e => { e.preventDefault(); const [l, i, ln] = a.dataset.tr.split('|'); ST.traceSel = { level: l, id: i || null, line: ln }; renderTrace(); };
   for (const b of document.querySelectorAll('[data-mt]')) b.onclick = () => { ST.mapTab = b.dataset.mt; renderTrace(); };
-  $('#mFilter').oninput = e => { ST.filter = e.target.value; $('#mOut').innerHTML = mapView(); };
+  $('#mFilter').oninput = e => { ST.filter = e.target.value; $('#mOut').innerHTML = mapView(); bindMapView(); };
+  bindMapView();
 }
+function bindMapView() { const E = window.GETCOExt; if (E && E.bindMap) E.bindMap(ST.mapTab); }
 function mapView() {
   const R = ST.R, M = ST.M, s = R.state; const q = ST.filter.toLowerCase(); const hit = t => !q || String(t).toLowerCase().includes(q);
   const where = { rev61: 'Line 26 Net sales', rev62: 'Line 26 Net sales', rm: 'Line 6 R&M (LV) / Line 12 (EHV); HO → Line 21; SLDC & circle → Line 11', util: 'Line 2 Utilities (LV) / Line 12 (EHV bills)', dexp: 'Line 4 Direct expenses', emp: 'Line 3 Employees (LV) / Line 12 (EHV salary); HO → Line 21; SLDC & circle → Line 11', opoh: 'Line 11 Other OH (LV) / Line 12 (EHV); HO → Line 21', dep: 'Line 10 Depreciation (LV) / Line 12 (EHV); HO → Line 21', fin: 'HO → Line 24 Finance; division, circle, SLDC → Line 11 / 12', nci: 'D-2 income not in cost', nce: 'D-2 expense not in cost' };
@@ -470,6 +492,8 @@ function mapView() {
     const cap = {}; if (ST.X.capacity) for (const [c, d, k] of ST.X.capacity.rows) cap[c + '|' + d] = k;
     return `<div class="scroll" style="max-height:560px"><table><thead><tr><th>Capacity file circle</th><th>Capacity file division</th><th>Mapped to</th><th class="n">KVA</th><th class="n">Last year closing (installed)</th><th>Units column used</th></tr></thead><tbody>${rows.map(a => `<tr><td>${esc(a.circle)}</td><td>${esc(a.div)}</td><td>${esc(a.master)}</td><td class="n">${inr(cap[a.circle + '|' + a.div] || 0)}</td><td class="n">${inr(M.priorCap[a.master] || 0)}</td><td>${esc(s.unitNames[a.master] || '—')}</td></tr>`).join('')}</tbody></table></div>`;
   }
+  if ((ST.mapTab === 'adj' || ST.mapTab === 'log') && window.GETCOExt) return window.GETCOExt.mapView(ST.mapTab);
+  if (ST.mapTab === 'diff' && !M.filed.company) return '<div class="note">There is no filed working for ' + esc(periodLabel(ST.period)) + '. The comparison with the filed annexure is only for FY 2025-26 (full year).</div>';
   if (ST.mapTab === 'diff') {
     const ks = ['util', 'emp', 'rm', 'dep', 'ooh', 'isp', 'adm', 'fin', 'nsr', 'margin'];
     const rows = s.divList.filter(hit);
@@ -480,7 +504,7 @@ function mapView() {
 
 // ---------------- MIS ----------------
 function renderMIS() {
-  const R = ST.R, M = ST.M; const C = R.out.company; const P = ST.M.prior.company; const pc2 = fin(Object.assign({}, P.c2));
+  const R = ST.R, M = ST.M; const C = R.out.company; const P = ST.M.prior.company || { c1: { units: 0 }, c2: {} }; const pc2 = fin(Object.assign({}, P.c2));
   const u = C.c1.units * 1000, pu = P.c1.units * 1000;
   const lines = [['emp', 'Employees'], ['isp', 'Industry specific (EHV)'], ['dep', 'Depreciation'], ['rm', 'R&M'], ['fin', 'Finance (HO)'], ['ooh', 'Other overheads'], ['adm', 'Admin (HO)'], ['util', 'Utilities']];
   const maxL = Math.max(...lines.map(([k]) => Math.max(C.c2[k], pc2[k] || 0)));
@@ -802,13 +826,15 @@ async function misPdf() {
 function renderInputs() {
   const X = ST.X || {}; const R = ST.R; const M = ST.M;
   const cards = G.FILES.map(f => { const x = X[f.key]; const p = ST.pending[f.key]; const name = (X.meta && X.meta.files && X.meta.files[f.key]) || '—';
-    return `<div class="file"><div class="row"><b>${esc(f.label)}</b><span class="sp"></span><span class="pill">${esc(f.used)}</span></div><div class="small muted">${esc(f.hint)}</div><div class="st"><span class="dot ${x ? 'ok' : 'error'}"></span>${x ? 'In use: ' + esc(name) + (x.rows ? ' · ' + inr(x.rows.length) + ' grouped rows' : '') + (x.sheet ? ' · sheet ' + esc(x.sheet) : '') : 'Not loaded'}</div>${p ? `<div class="st"><span class="dot warn"></span>Ready to use: ${esc(p.name)}</div>` : ''}<label class="small">Replace with: <input type="file" data-key="${f.key}" accept=".xlsx,.xlsb,.xls,.xlsm"></label></div>`; }).join('');
+    return `<div class="file"><div class="row"><b>${esc(f.label)}</b><span class="sp"></span><span class="pill">${esc(f.used)}</span></div><div class="small muted">${esc(f.hint)}</div><div class="st"><span class="dot ${x ? 'ok' : 'error'}"></span>${x ? 'In use: ' + esc(name) + (x.rows ? ' · ' + inr(x.rows.length) + ' grouped rows' : '') + (x.sheet ? ' · sheet ' + esc(x.sheet) : '') : 'Not loaded'}</div>${p ? `<div class="st"><span class="dot warn"></span>Ready to use: ${esc(p.name)}</div>` : ''}${ST.mapNeed && ST.mapNeed[f.key] ? `<div class="st"><span class="dot error"></span><b>New format — map the columns below</b></div>` : ''}${fileCheck(f.key, X)}<label class="small">Replace with: <input type="file" data-key="${f.key}" accept=".xlsx,.xlsb,.xls,.xlsm"></label></div>`; }).join('');
   const checks = R ? R.checks : [];
   const order = { error: 0, warn: 1, ok: 2, info: 3 };
   const chk = checks.slice().sort((a, b) => order[a.level] - order[b.level]).map(c => `<tr><td><span class="dot ${c.level}"></span>${esc(c.level)}</td><td>${esc(c.area)}</td><td>${esc(c.msg)}</td></tr>`).join('');
   const cnt = l => checks.filter(c => c.level === l).length;
   $('#main').innerHTML = `<h2>Inputs &amp; checks</h2>
   <div class="kpis"><div class="kpi slab"><span>Data in use</span><b style="font-size:16px;white-space:normal">${esc(ST.srcNote)}</b></div><div class="kpi"><span>Errors</span><b>${cnt('error')}</b></div><div class="kpi"><span>Warnings</span><b>${cnt('warn')}</b></div><div class="kpi"><span>Passed checks</span><b>${cnt('ok')}</b></div></div>
+  <div class="banner">These files are for <b>${esc(periodLabel(ST.period))}</b>. ${ST.M.q < 4 ? 'Use upto-quarter files (from 1 April to the end of the quarter). ' : ''}To upload another quarter, change the period at the top first.</div>
+  <div id="mapNeed"></div>
   <div class="card"><h3>Upload the 8 base files</h3><p class="small muted">Drop all eight here, or replace one at a time. Files are read in your browser; nothing is sent anywhere. One-time data (circles, divisions, codes, head mapping, EHV lists, last year's figures) comes from the masters.</p>
   <div class="drop" id="drop">Drop Excel files here — the system recognises each file from its sheets and headings</div>
   <div class="files">${cards}</div>
@@ -822,13 +848,22 @@ function renderInputs() {
   $('#btnRun').onclick = processPending;
   $('#btnReset').onclick = clearAll;
   $('#btnShare').onclick = saveShared;
+  if (window.GETCOExt && window.GETCOExt.bindMapping) window.GETCOExt.bindMapping();
+}
+// file check: sheet, header row, columns used and control totals
+function fileCheck(k, X) {
+  const x = X[k]; if (!x) return '';
+  const inf = x._info; const prevQ = relPeriods(ST.period).prevQ; const prev = prevQ && ST.snaps[prevQ] ? ST.snaps[prevQ].ctl : null;
+  const ctl = G.controls(k, X, prev);
+  const cols = inf && inf.cols ? Object.entries(inf.cols).map(([fk, c]) => `<tr><td>${esc((G.FIELDS[k] || {})[fk] || fk)}</td><td>${esc(c.col)}</td><td class="muted">${esc(c.head)}</td></tr>`).join('') : '';
+  return `<details><summary>File check${ctl.some(c => c.level === 'warn') ? ' — ⚠ please look' : ''}</summary>${inf ? `<div class="small">Sheet <b>${esc(inf.sheet)}</b>${inf.headerRow ? ' · heading row ' + inf.headerRow + ' (empty rows not counted)' : ''}${inf.profile ? ' · <span class="pill">saved column mapping</span>' : ''}${inf.scale && inf.scale !== 1 ? ' · amounts × ' + inf.scale : ''}</div>` : '<div class="small muted">Read before file checks were added.</div>'}${cols ? `<table class="small"><thead><tr><th>Field</th><th>Column</th><th>Header in file</th></tr></thead><tbody>${cols}</tbody></table>` : ''}<table class="small"><tbody>${ctl.map(c => `<tr><td><span class="dot ${c.level}"></span>${esc(c.label)}</td><td class="n">${typeof c.v === 'number' ? inr(c.v, Math.abs(c.v) < 1000 && c.v % 1 ? 2 : 0) : esc(c.v)} ${esc(c.unit)}</td></tr>${c.note ? `<tr><td colspan="2" class="muted">${esc(c.note)}</td></tr>` : ''}`).join('')}</tbody></table></details>`;
 }
 async function clearAll() {
   if (!confirmClear()) return;
   try { localStorage.removeItem('getco.extract'); } catch (e) {}
   let note = '';
-  if (MODE.server && MODE.shared && MODE.role === 'admin') { try { const r = await fetch('/api/run', { method: 'DELETE', credentials: 'same-origin' }); note = r.ok ? ' The shared run is deleted for everyone.' : ' Could not delete the shared run (' + r.status + ').'; } catch (e) { note = ' Could not reach the server to delete the shared run.'; } }
-  ST.X = emptyX(); ST.src = 'empty'; ST.srcNote = 'No data yet. Upload the 8 Excel files.'; ST.pending = {}; run(); renderInputs();
+  if (MODE.server && MODE.shared && MODE.role === 'admin') { try { const r = await fetch('/api/run?p=' + ST.period, { method: 'DELETE', credentials: 'same-origin' }); if (r.ok) { ST.periods = ST.periods.filter(x => x !== ST.period); periodPicker(); } note = r.ok ? ' The saved run of ' + periodLabel(ST.period) + ' is deleted for everyone.' : ' Could not delete the shared run (' + r.status + ').'; } catch (e) { note = ' Could not reach the server to delete the shared run.'; } }
+  ST.X = emptyX(); ST.src = 'empty'; ST.srcNote = 'No data yet. Upload the 8 Excel files.'; ST.pending = {}; ST.mapNeed = {}; applyPeriod(); run(); renderInputs();
   $('#runMsg').textContent = 'All data cleared.' + note;
 }
 function confirmClear() { const b = $('#btnReset'); if (b.dataset.armed) return true; b.dataset.armed = '1'; b.textContent = 'Click again to clear'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Clear all data'; } }, 4000); return false; }
@@ -843,19 +878,24 @@ async function guessFiles(files) {
 }
 async function processPending() {
   const msg = $('#runMsg'); const X = JSON.parse(JSON.stringify(ST.X)); X.meta = X.meta || { files: {} }; X.meta.files = Object.assign({}, X.meta.files);
+  const fm = (ST.applied && ST.applied.formats) || {}, sy = (ST.applied && ST.applied.synonyms) || {};
+  ST.mapNeed = {};
   try {
     for (const [k, f] of Object.entries(ST.pending)) {
       busy('Reading ' + f.name + '…'); msg.textContent = 'Reading ' + f.name + '…';
       await new Promise(r => setTimeout(r, 30));
-      const wb = await readWb(f, k === 'pl' ? { sheets: ['P&L Ind AS'] } : {});
-      X[k] = G.parsers[k](XLSX, wb, ST.M); X.meta.files[k] = f.name;
+      const wb = await readWb(f, k === 'pl' ? { sheets: [(fm.pl && fm.pl.sheet) || 'P&L Ind AS'] } : {});
+      try { X[k] = G.parseFile(k, XLSX, wb, ST.M, { fmt: fm[k], syn: sy[k] }); X.meta.files[k] = f.name; delete ST.pending[k]; }
+      catch (e) { if (e.code === 'HEADER_NOT_FOUND') ST.mapNeed[k] = { file: f, err: { message: e.message, fields: e.fields, sheets: e.sheets, table: e.table } }; else throw e; }
     }
-    X.meta.parsedAt = new Date().toISOString();
-    ST.X = X; ST.src = 'uploaded'; ST.srcNote = 'Your upload of ' + new Date(X.meta.parsedAt).toLocaleString('en-IN') + ' (this browser only)'; ST.pending = {};
+    X.meta.parsedAt = new Date().toISOString(); X.meta.period = ST.period;
+    ST.X = X; ST.src = 'uploaded'; ST.srcNote = 'Your upload for ' + periodLabel(ST.period) + ' (' + new Date(X.meta.parsedAt).toLocaleString('en-IN') + ', this browser only)';
     try { localStorage.setItem('getco.extract', JSON.stringify(X)); } catch (e) {}
-    busy('Computing…'); await new Promise(r => setTimeout(r, 30)); run(); busy(); renderInputs();
+    busy('Computing…'); await new Promise(r => setTimeout(r, 30)); applyPeriod(); run(); busy(); renderInputs();
+    const needMap = Object.keys(ST.mapNeed);
+    if (needMap.length) { $('#runMsg').innerHTML = '<b>' + needMap.length + ' file' + (needMap.length > 1 ? 's have' : ' has') + ' a format the system does not know. Map the columns below — nothing is guessed.</b>'; return; }
     const miss = missingFiles(ST.X);
-    $('#runMsg').textContent = miss.length ? 'Files read. Still needed before the parts can be prepared: ' + miss.join('; ') + '.' : 'Done. All parts prepared from the files you uploaded.';
+    $('#runMsg').textContent = miss.length ? 'Files read. Still needed before the parts can be prepared: ' + miss.join('; ') + '.' : 'Done. All parts prepared for ' + periodLabel(ST.period) + '.';
     if (MODE.server && MODE.role === 'admin') await saveShared();
   } catch (e) { busy(); msg.textContent = 'Stopped: ' + e.message; }
 }
@@ -938,10 +978,113 @@ async function exportPdf() {
 function alertMsg(t) { const b = $('#busy'); b.textContent = t; b.classList.remove('hide'); setTimeout(() => b.classList.add('hide'), 5000); }
 $('#btnXlsx').onclick = exportXlsx; $('#btnPdf').onclick = exportPdf;
 
-window.GETCOApp = { ST, G, get MODE() { return MODE; }, esc, missingFiles };
+// ---------------- periods, masters change log, shared settings ----------------
+function periodLabel(pk) { const p = CFG.parsePeriod(pk); return p ? 'FY ' + p.fy + (p.q === 4 ? ' (full year)' : ' upto ' + CFG.Q_LABEL[p.q]) : pk; }
+async function loadCfg() {
+  if (MODE.server) { try { const r = await fetch('/api/config', { credentials: 'same-origin' }); if (r.ok) ST.cfg = await r.json(); } catch (e) {} return; }
+  try { const c = JSON.parse(localStorage.getItem('getco.cfg') || 'null'); if (c) ST.cfg = c; } catch (e) {}
+}
+// one action on the masters log / adjustments register; returns { ok, error }
+async function cfgAct(action) {
+  if (MODE.server) {
+    try {
+      const r = await fetch('/api/config', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ baseVersion: ST.cfg.version || 0 }, action)) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 409 && j.cfg) { ST.cfg = j.cfg; applyPeriod(); run(); }
+      if (!r.ok) return { ok: false, error: j.error || ('error ' + r.status) };
+      ST.cfg = j;
+    } catch (e) { return { ok: false, error: e.message }; }
+  } else {
+    try { ST.cfg = CFG.act(JSON.parse(JSON.stringify(ST.cfg)), action, 'admin (this browser)'); localStorage.setItem('getco.cfg', JSON.stringify(ST.cfg)); }
+    catch (e) { return { ok: false, error: e.message }; }
+  }
+  applyPeriod(); run(); return { ok: true };
+}
+async function listPeriods() {
+  if (!MODE.server || !MODE.shared) return;
+  try { const r = await fetch('/api/run?list=1', { credentials: 'same-origin' }); if (r.ok) ST.periods = (await r.json()).periods || []; } catch (e) {}
+}
+// small saved figures of other periods: last year same quarter (comparison), last year Q4 (opening capacity, year-end items), previous quarter (file checks)
+async function getSnap(pk) {
+  if (pk in ST.snaps) return ST.snaps[pk];
+  ST.snaps[pk] = null;
+  if (MODE.server && MODE.shared && ST.periods.includes(pk)) { try { const r = await fetch('/api/run?snap=1&p=' + pk, { credentials: 'same-origin' }); if (r.ok) ST.snaps[pk] = (await r.json()).snap || null; } catch (e) {} }
+  return ST.snaps[pk];
+}
+function relPeriods(pk) { const p = CFG.parsePeriod(pk); const py = CFG.prevFy(p.fy); return { lySame: CFG.periodKey(py, p.q), lyEnd: CFG.periodKey(py, 4), prevQ: p.q > 1 ? CFG.periodKey(p.fy, p.q - 1) : null }; }
+async function loadSnaps() {
+  const r = relPeriods(ST.period); const before = JSON.stringify([ST.snaps[r.lySame], ST.snaps[r.lyEnd]]);
+  await Promise.all([getSnap(r.lySame), getSnap(r.lyEnd), r.prevQ ? getSnap(r.prevQ) : null]);
+  if (JSON.stringify([ST.snaps[r.lySame], ST.snaps[r.lyEnd]]) !== before) { applyPeriod(); run(); route(); }
+}
+// masters for a period = base masters + every change effective on or before it
+function mastersFor(pk) {
+  const P = CFG.parsePeriod(pk); const B = ST.Mbase;
+  const ap = CFG.applyChanges(B, ST.cfg, pk); const M = ap.M;
+  const isBase = P.fy === B.fy && P.q === 4;
+  M.fy = P.fy; M.prevFy = CFG.prevFy(P.fy); M.q = P.q; M.period = pk;
+  const rel = relPeriods(pk); const ly = ST.snaps[rel.lySame], lyEnd = ST.snaps[rel.lyEnd];
+  const uploaded = ap.priorFigures && ap.priorFigures[rel.lySame];
+  M.priorSource = null;
+  if (isBase) M.priorSource = 'filed FY ' + B.prevFy + ' annexure';
+  else if (ly) { M.prior = ly.levels; M.d2prior = ly.d2; M.priorSource = 'saved run of ' + periodLabel(rel.lySame); }
+  else if (uploaded) { M.prior = uploaded.levels; M.d2prior = uploaded.d2 || {}; M.priorSource = 'figures uploaded for ' + periodLabel(rel.lySame); }
+  else { M.prior = { company: null, circle: {}, div: {} }; M.d2prior = {}; }
+  if (!isBase) { M.filed = { company: null, circle: {}, div: {} }; M.d2filed = {}; }
+  if (P.fy !== B.fy) { M.priorCap = {}; if (lyEnd) for (const [d, v] of Object.entries(lyEnd.levels.div)) M.priorCap[d] = v.c1.tot || 0; M.priorCapSource = lyEnd ? 'closing capacity of ' + periodLabel(rel.lyEnd) : null; }
+  else M.priorCapSource = 'masters (FY ' + B.prevFy + ' closing)';
+  for (const [d, v] of Object.entries(ap.openCap)) { M.priorCap[d] = +v || 0; M.priorCapSource = (M.priorCapSource ? M.priorCapSource + ', ' : '') + 'opening capacity entered in masters'; }
+  return { M, ap, isBase, lyEnd };
+}
+function applyPeriod() {
+  const { M, ap, isBase, lyEnd } = mastersFor(ST.period);
+  ST.M = M; ST.applied = ap;
+  ST.settings = Object.assign({}, SETTINGS_DEFAULT, ap.settings);
+  if (!isBase) ST.settings.lvNav = 'derived'; // the typed LV NAV belongs to the filed FY 2025-26 working only
+  // year-end items: A = as booked; B = spread on last year; C = spread on an amount entered. Nothing at Q4.
+  const acc = []; const q = M.q;
+  if (q < 4 && ST.X && ST.X.tb) for (const it of ap.yearEnd || []) {
+    if (it.t !== 'B' && it.t !== 'C') continue;
+    const loc = +it.loc, head = +it.head;
+    const booked = ST.X.tb.rows.filter(r => r[0] === head && r[1] === loc).reduce((a, r) => a + r[4], 0);
+    let annual = null;
+    if (it.t === 'C') annual = +it.annual || 0;
+    else if (lyEnd && lyEnd.pnl) annual = lyEnd.pnl.filter(r => r[0] === head && r[1] === loc).reduce((a, r) => a + r[2], 0);
+    if (annual == null) continue;
+    acc.push({ loc, head, delta: annual * q / 4 - booked, label: (it.t === 'B' ? 'Spread on last year ' : 'Spread on ') + G.fmt(annual) + ' × ' + q + '/4, less booked ' + G.fmt(booked) });
+  }
+  ST.EXT = { adjustments: CFG.adjustmentsFor(ST.cfg, ST.period), accruals: acc, alloc: ap.alloc, yearEndMissing: q < 4 ? (ap.yearEnd || []).filter(it => it.t === 'B' && !(lyEnd && lyEnd.pnl)).length : 0 };
+}
+function makeSnap() {
+  const R = ST.R; if (!R) return null; const o = R.out; const pick = x => ({ c1: x.c1, c2: x.c2 });
+  return { period: ST.period, savedAt: new Date().toISOString(), cfgVersion: ST.cfg.version || 0,
+    levels: { company: pick(o.company), circle: Object.fromEntries(Object.entries(o.circle).map(([k, v]) => [k, pick(v)])), div: Object.fromEntries(Object.entries(o.div).map(([k, v]) => [k, pick(v)])) },
+    d2: { margin: R.d2.costProfit, income: R.d2.income, expense: R.d2.expense, stock: 0, other: R.d2.other, pl: R.d2.financial },
+    pnl: ST.X.tb.rows.filter(r => r[0] >= 60000 && r[0] < 80000).map(r => [r[0], r[1], r[4]]),
+    ctl: { units: ST.X.units ? ST.X.units.rows.reduce((a, r) => a + r[1], 0) : null, payroll: ST.X.payroll ? ST.X.payroll.total : null } };
+}
+function periodPicker() {
+  const sel = $('#periodSel'); if (!sel) return;
+  let list = ST.periods.slice();
+  if (isAdmin()) { const base = CFG.fyStart(ST.Mbase.fy); for (let y = base; y <= base + 5; y++) for (let q = 1; q <= 4; q++) list.push(CFG.periodKey(y + '-' + String((y + 1) % 100).padStart(2, '0'), q)); }
+  if (!list.includes(ST.period)) list.push(ST.period);
+  list = [...new Set(list)].sort((a, b) => CFG.periodOrd(a) - CFG.periodOrd(b));
+  sel.innerHTML = list.map(k => `<option value="${k}" ${k === ST.period ? 'selected' : ''}>${esc(periodLabel(k))}${ST.periods.includes(k) ? ' ✓' : ''}</option>`).join('');
+  sel.onchange = () => setPeriod(sel.value);
+}
+async function setPeriod(pk) {
+  ST.period = pk; try { localStorage.setItem('getco.period', pk); } catch (e) {}
+  ST.X = emptyX(); ST.src = 'empty'; ST.srcNote = 'No saved run for ' + periodLabel(pk) + ' yet.'; ST.pending = {};
+  busy('Loading ' + periodLabel(pk) + '…');
+  applyPeriod(); run();
+  await loadShared(); await loadSnaps(); busy();
+  applyPeriod(); run(); route();
+}
+window.GETCOApp = { ST, G, CFG, get MODE() { return MODE; }, esc, inr, lakh, cr, busy, missingFiles, isAdmin, cfgAct, applyPeriod, run, route, periodLabel, readWb, mastersFor, $ };
 boot();
 }
 </script>
+<script src="masters-ui.js"></script>
 <script src="agent.js"></script>
 </body>
 </html>

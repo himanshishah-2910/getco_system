@@ -15,17 +15,29 @@
   const div0 = (a, b) => (b ? a / b : 0);
 
   function sheetRows(XLSX, ws) { return XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: false }); }
+  // CTX is set by parseFile(): the file's saved format profile (sheet, header row, column per field, scale) and header synonyms.
+  let CTX = null;
+  const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const sc = v => v * ((CTX && CTX.scale) || 1);
+  const synRe = (k, re) => [re].concat(((CTX && CTX.syn && CTX.syn[k]) || []).filter(Boolean).map(t => new RegExp('^' + reEsc(String(t).toLowerCase().trim()) + '$')));
   function findHeader(rows, tests, maxScan = 40) {
+    if (CTX) CTX.tests = tests;
+    const f = CTX && CTX.fmt;
+    if (f && f.cols && f.headerRow != null && Object.keys(tests).every(k => f.cols[k] != null)) {
+      const idx = {}; for (const k of Object.keys(tests)) idx[k] = +f.cols[k];
+      const row = +f.headerRow; CTX.found = { row, idx, header: rows[row] || [] }; return { row, idx };
+    }
+    const T = {}; for (const [k, re] of Object.entries(tests)) T[k] = synRe(k, re);
     for (let i = 0; i < Math.min(rows.length, maxScan); i++) {
-      const r = (rows[i] || []).map(x => str(x).toLowerCase());
+      const r = (rows[i] || []).map(x => str(x).toLowerCase().trim());
       const idx = {};
       let ok = true;
-      for (const [k, re] of Object.entries(tests)) {
-        const j = r.findIndex(c => re.test(c));
+      for (const [k, res] of Object.entries(T)) {
+        const j = r.findIndex(c => res.some(re => re.test(c)));
         if (j < 0) { ok = false; break; }
         idx[k] = j;
       }
-      if (ok) return { row: i, idx };
+      if (ok) { if (CTX) CTX.found = { row: i, idx, header: rows[i] }; return { row: i, idx }; }
     }
     return null;
   }
@@ -80,7 +92,7 @@
       const head = num(r[h.idx.head]); const loc = r[h.idx.loc];
       if (!head || loc == null || loc === '') continue;
       const hs = String(Math.round(head));
-      const dr = num(r[h.idx.dr]), cr = num(r[h.idx.cr]), cl = num(r[h.idx.cl]);
+      const dr = sc(num(r[h.idx.dr])), cr = sc(num(r[h.idx.cr])), cl = sc(num(r[h.idx.cl]));
       const L = Math.round(num(loc));
       if (head === 10 || head === 12) hasGroup = true;
       else if (head >= 10000 && head < 11000) { const a = g[10][L] || (g[10][L] = [0, 0, 0]); a[0] += dr; a[1] += cr; a[2] += cl; }
@@ -115,17 +127,18 @@
     const name = wb.SheetNames.find(s => /^units/i.test(s.trim())) || wb.SheetNames[0];
     const rows = sheetRows(XLSX, wb.Sheets[name]);
     let tot = -1;
-    for (let i = 0; i < rows.length; i++) if ((rows[i] || []).some(c => /total units upto/i.test(str(c)))) tot = i;
+    const reTot = synRe('total', /total units upto/i), reDesc = synRe('desc', /^description$/i), reVal = synRe('value', /interface units/i);
+    for (let i = 0; i < rows.length; i++) if ((rows[i] || []).some(c => reTot.some(re => re.test(str(c).toLowerCase())))) tot = i;
     let descRow = -1, valRow = -1;
     for (let i = Math.max(0, tot); i < rows.length; i++) {
       const r = rows[i] || [];
-      if (descRow < 0 && r.some(c => /^description$/i.test(str(c)))) descRow = i;
-      else if (descRow >= 0 && r.some(c => /interface units/i.test(str(c)))) { valRow = i; break; }
+      if (descRow < 0 && r.some(c => reDesc.some(re => re.test(str(c).toLowerCase())))) descRow = i;
+      else if (descRow >= 0 && r.some(c => reVal.some(re => re.test(str(c).toLowerCase())))) { valRow = i; break; }
     }
     if (descRow < 0 || valRow < 0) throw new Error('Units: "Total Units upto" block with DESCRIPTION / INTERFACE UNITS rows not found');
     const out = []; const d = rows[descRow], v = rows[valRow];
     for (let j = 0; j < d.length; j++) {
-      const nm = str(d[j]); if (!nm || /description/i.test(nm)) continue;
+      const nm = str(d[j]); if (!nm || reDesc.some(re => re.test(nm.toLowerCase()))) continue;
       out.push([nm, num(v[j])]);
     }
     return { sheet: name, rows: out };
@@ -145,7 +158,7 @@
       const parts = str(r[h.idx.org]).split(':');
       const code = str(parts[0]); const loc = code.slice(0, 6);
       const org = parts.length >= 3 ? parts.slice(1, -1).join(':').trim() : str(parts[1]);
-      const t = num(r[h.idx.gross]) + 0.12 * (num(r[h.idx.basic]) + num(r[h.idx.da]));
+      const t = sc(num(r[h.idx.gross]) + 0.12 * (num(r[h.idx.basic]) + num(r[h.idx.da])));
       const k = loc + '|' + org;
       if (!agg[k]) agg[k] = [loc, org, 0, 0];
       agg[k][2] += t; agg[k][3] += 1; n++; total += t;
@@ -166,7 +179,7 @@
       if (loc == null || ss == null) continue;
       const k = loc + '-' + ss;
       if (!agg[k]) agg[k] = [k, 0, 0, 0];
-      agg[k][1] += num(r[h.idx.close]); agg[k][2] += num(r[h.idx.dep]); agg[k][3] += num(r[h.idx.acc]); n++;
+      agg[k][1] += sc(num(r[h.idx.close])); agg[k][2] += sc(num(r[h.idx.dep])); agg[k][3] += sc(num(r[h.idx.acc])); n++;
     }
     return { rows: Object.values(agg), count: n };
   };
@@ -196,7 +209,7 @@
     const agg = {};
     for (let i = h.row + 1; i < rows.length; i++) {
       const r = rows[i]; if (!r || r[h.idx.div] == null) continue;
-      const a = num(r[h.idx.amt]); if (!a) continue;
+      const a = sc(num(r[h.idx.amt])); if (!a) continue;
       const k = str(r[h.idx.circle]) + '\u0001' + str(r[h.idx.div]) + '\u0001' + str(r[h.idx.ss]);
       agg[k] = (agg[k] || 0) + a;
     }
@@ -204,10 +217,11 @@
   };
 
   parsers.pl = function (XLSX, wb) {
-    const name = wb.SheetNames.find(s => /^p&l ind as$/i.test(s.trim())) || wb.SheetNames.find(s => /p&l/i.test(s));
+    const name = wb.SheetNames.find(s => /^p&l ind as$/i.test(s.trim())) || wb.SheetNames.find(s => /p&l/i.test(s)) || (CTX && CTX.fmt && CTX.fmt.sheet ? wb.SheetNames[0] : null);
     if (!name) throw new Error('P&L: sheet "P&L Ind AS" not found');
     const rows = sheetRows(XLSX, wb.Sheets[name]);
-    let row = rows.find(r => (r || []).some(c => /profit before exceptional items and tax/i.test(str(c))));
+    const rePbt = synRe('pbt', /profit before exceptional items and tax/i);
+    let row = rows.find(r => (r || []).some(c => rePbt.some(re => re.test(str(c).toLowerCase()))));
     if (!row) row = rows.find(r => (r || []).some(c => /profit before tax/i.test(str(c))));
     if (!row) throw new Error('P&L: "Profit before exceptional items and tax" row not found');
     const li = row.findIndex(c => /profit before/i.test(str(c)));
@@ -216,6 +230,64 @@
     for (const r of rows.slice(0, 10)) for (const c of (r || [])) if (/in\s*lakh/i.test(str(c))) unit = 'lakhs';
     return { sheet: name, cur: nums[0] || 0, prev: nums[1] || 0, unit };
   };
+
+  // fields each table file needs (for the column-mapping screen)
+  const FIELDS = {
+    tb: { head: 'TB head code', loc: 'Location code', dr: 'Debit', cr: 'Credit', cl: 'Closing balance' },
+    capacity: { circle: 'Circle', div: 'Division', rating: 'Rating (MVA)' },
+    payroll: { org: 'Organization name', basic: 'Basic', da: 'DA', gross: 'Gross earning' },
+    assets: { loc: 'Location no.', ss: 'Sub-station no.', close: 'Asset closing balance', dep: 'Depreciation for the year', acc: 'Depreciation closing' },
+    ssreport: { loc: 'Location ID', cls: 'ss_class (voltage)', sub: 'Sub location ID', name: 'Sub location name' },
+    rpt: { circle: 'Name of circle', div: 'Name of division', ss: 'Name of sub-station', amt: 'Amount paid' },
+    units: { total: 'Block title (e.g. "Total units upto")', desc: 'Row label "DESCRIPTION"', value: 'Row label "INTERFACE UNITS"' },
+    pl: { pbt: 'Row label "Profit before exceptional items and tax"' }
+  };
+  const colLetter = j => { let s = ''; j++; while (j > 0) { const m = (j - 1) % 26; s = String.fromCharCode(65 + m) + s; j = Math.floor((j - 1) / 26); } return s; };
+  // parse one upload with its saved format profile and synonyms; adds _info (sheet, header row, columns used)
+  function parseFile(key, XLSX, wb, M, opt) {
+    opt = opt || {}; const fmt = opt.fmt || null;
+    CTX = { key, fmt, syn: opt.syn || {}, scale: (fmt && +fmt.scale) || 1, tests: null, found: null };
+    try {
+      let w = wb; if (fmt && fmt.sheet && wb.Sheets[fmt.sheet]) w = { SheetNames: [fmt.sheet], Sheets: wb.Sheets };
+      const x = parsers[key](XLSX, w, M, fmt && fmt.sheet ? { sheet: fmt.sheet } : {});
+      const f = CTX.found;
+      x._info = { sheet: x.sheet || w.SheetNames[0], headerRow: f ? f.row + 1 : null, profile: !!fmt, scale: CTX.scale,
+        cols: f ? Object.fromEntries(Object.entries(f.idx).map(([k, j]) => [k, { col: colLetter(j), head: str(f.header[j]) }])) : null };
+      return x;
+    } catch (e) {
+      if (!e.code) { e.code = 'HEADER_NOT_FOUND'; e.fileKey = key; e.fields = Object.keys(FIELDS[key] || CTX.tests || {}); e.sheets = wb.SheetNames; e.table = !!CTX.tests; }
+      throw e;
+    } finally { CTX = null; }
+  }
+  // control totals for the file check card. prev = control totals of the previous quarter's run (optional)
+  function controls(key, X, prev) {
+    const x = X[key]; if (!x) return [];
+    const L = v => Math.round(v / 1e3) / 100; const out = []; const add = (label, v, unit, level, note) => out.push({ label, v, unit, level: level || 'info', note: note || '' });
+    const tbGroup = g => X.tb ? sum(X.tb.rows.filter(r => r[0] === g).map(r => r[4])) : null;
+    if (key === 'tb') {
+      add('Rows read', x.rows.length, 'rows'); add('Locations', new Set(x.rows.map(r => r[1])).size, '');
+      const pbt = -sum(x.rows.filter(r => r[0] >= 60000 && r[0] < 80000).map(r => r[4])); add('Profit before tax from TB', L(pbt), '₹ lakh');
+      add('GFA (group 10)', L(tbGroup(10)), '₹ lakh');
+      if (X.pl) { const d = X.pl.cur - L(pbt); add('P&L profit before tax vs TB', Math.round(d * 100) / 100, '₹ lakh difference', Math.abs(d) < 1 ? 'ok' : 'warn', Math.abs(d) < 1 ? 'Agrees.' : 'P&L and TB profit do not agree.'); }
+    }
+    if (key === 'capacity') { add('Transformers', x.count, ''); add('Total capacity', Math.round(sum(x.rows.map(r => r[2]))), 'KVA'); add('Sheet used', x.sheet, ''); }
+    if (key === 'units') {
+      const t = sum(x.rows.map(r => r[1])); add('Columns read', x.rows.length, ''); add('Total units', Math.round(t / 10) / 100, 'MU');
+      if (prev && prev.units != null) add('Versus previous quarter', Math.round((t - prev.units) / 10) / 100, 'MU more', t >= prev.units ? 'ok' : 'warn', t >= prev.units ? 'Upto-quarter units grew as expected.' : 'Upto-quarter units are LOWER than the previous quarter. Check the file.');
+    }
+    if (key === 'payroll') {
+      add('Employees (rows)', x.count, ''); add('Salary total (gross + 12% of basic + DA)', L(x.total), '₹ lakh');
+      if (prev && prev.payroll != null) add('Versus previous quarter', L(x.total - prev.payroll), '₹ lakh more', x.total >= prev.payroll ? 'ok' : 'warn', x.total >= prev.payroll ? 'Upto-quarter salary grew as expected.' : 'Upto-quarter salary is LOWER than the previous quarter. Check the file.');
+    }
+    if (key === 'assets') {
+      const g = sum(x.rows.map(r => r[1])); add('Sub-stations', x.rows.length, ''); add('Asset closing balance', L(g), '₹ lakh'); add('Depreciation for the year', L(sum(x.rows.map(r => r[2]))), '₹ lakh');
+      const tg = tbGroup(10); if (tg != null) { const d = L(g - tg); add('Asset register GFA vs TB group 10', d, '₹ lakh difference', Math.abs(d) < 100 ? 'ok' : 'warn', Math.abs(d) < 100 ? 'Close to the TB.' : 'The asset register and the TB GFA differ — check the file is for the same date.'); }
+    }
+    if (key === 'ssreport') { add('Sub locations', x.rows.length, ''); add('132 KV and above', x.rows.filter(r => r[1] >= 132).length, ''); }
+    if (key === 'rpt') { add('Bills (grouped)', x.rows.length, ''); add('Amount paid', L(sum(x.rows.map(r => r[3]))), '₹ lakh'); add('Sheet used', x.sheet, ''); }
+    if (key === 'pl') { add('Profit before tax (P&L)', x.cur, '₹ lakh'); add('Last year (P&L)', x.prev, '₹ lakh'); }
+    return out;
+  }
 
   // which parser reads which upload
   const FILES = [
@@ -232,8 +304,13 @@
   // =====================================================================
   // ENGINE
   // =====================================================================
-  function compute(M, X, S) {
+  // EXT (optional): { adjustments: [applied register entries], accruals: [{ loc, head, delta, label }], alloc: { rmSplit, ohSplit, finSplit, hoBasis, sldcBasis, ehvPool, circleBasis } }
+  const ALLOC_DEFAULT = { rmSplit: 'gfa', ohSplit: 'nav', finSplit: 'nav', hoBasis: 'nav', sldcBasis: 'lvnav', ehvPool: 'lvnav', circleBasis: 'actuals' };
+  const EXP_CATS = { rm: 1, util: 1, dexp: 1, emp: 1, opoh: 1, dep: 1, fin: 1, nce: 1 };
+  function compute(M, X, S, EXT) {
     S = Object.assign({ grantFormula: 'filed', incentiveInPool: false, lvNav: 'derived', autoNewEhvAssets: true, autoNewEhvPayroll: false, autoNewEhvUtil: false }, S || {});
+    EXT = EXT || {};
+    const AL = Object.assign({}, ALLOC_DEFAULT, EXT.alloc || {});
     const checks = [];
     const chk = (level, area, msg) => checks.push({ level, area, msg });
 
@@ -257,6 +334,28 @@
       if (!LOC[loc]) chk('warn', 'TB', 'Location ' + loc + ' in TB is not in the location master — its balances are ignored in the cost sheets.');
     }
     const tbMapKey = {}; for (const [h, m] of Object.entries(M.tbMap)) tbMapKey[h] = chKey(m[0]);
+    // ---- quarterly accruals for year-end items (cost records only; the books are read from X.tb.rows)
+    const accrualRows = [];
+    for (const a of EXT.accruals || []) {
+      const d = +a.delta || 0; if (!d || !TB[a.loc]) continue;
+      const t = TB[a.loc][a.head] || (TB[a.loc][a.head] = [0, 0, 0]); t[0] += d; t[2] += d;
+      accrualRows.push({ loc: a.loc, head: a.head, delta: d, label: a.label || '' });
+    }
+    // ---- adjustments register: each applied entry becomes two synthetic heads at its location
+    const headNames = {}; const adjRows = []; let adjCostOnly = 0;
+    for (const a of EXT.adjustments || []) {
+      const amt = +a.amount || 0; if (!amt || !LOC[a.loc] || LOC[a.loc].type === 'CONST') { if (amt) chk('warn', 'Adjustments', 'Adjustment no. ' + a.id + ' is at location ' + a.loc + ', which is not a cost location — not applied.'); continue; }
+      if (!TB[a.loc]) TB[a.loc] = {};
+      const sideV = (cat, out) => { if (cat === 'cadj') return 0; const e = EXP_CATS[cat]; return (out ? -1 : 1) * (e ? amt : -amt); };
+      const vT = sideV(a.to, false); let vF = sideV(a.from, true);
+      if (a.from === 'cadj') { vF = -vT; adjCostOnly += vT; }
+      const hF = 'ADJ' + a.id + 'F', hT = 'ADJ' + a.id + 'T';
+      TB[a.loc][hF] = [0, 0, vF]; TB[a.loc][hT] = [0, 0, vT];
+      tbMapKey[hF] = a.from; tbMapKey[hT] = a.to;
+      const nm = 'Adjustment no. ' + a.id + (a.reversalOf ? ' (reversal)' : '') + ': ' + (a.reason || '') + (a.ref ? ' [' + a.ref + ']' : '');
+      headNames[hF] = nm + ' — out of ' + a.from; headNames[hT] = nm + ' — into ' + a.to;
+      adjRows.push({ id: a.id, loc: a.loc, from: a.from, to: a.to, amount: amt, vF, vT, reason: a.reason, ref: a.ref, reversalOf: a.reversalOf });
+    }
     const unmapped = {};
     for (const [loc, heads] of Object.entries(TB)) for (const [h, v] of Object.entries(heads)) {
       const hn = +h; if (hn === 10 || hn === 12) continue;
@@ -271,8 +370,8 @@
       const det = {};
       const heads = TB[loc] || {};
       for (const [h, v] of Object.entries(heads)) {
-        const k = tbMapKey[h]; if (!k) continue;
-        o[k] += v[2]; (det[k] || (det[k] = [])).push([+h, v[2]]);
+        const k = tbMapKey[h]; if (!k || !(k in o)) continue;
+        o[k] += v[2]; (det[k] || (det[k] = [])).push([isNaN(+h) ? h : +h, v[2]]);
       }
       for (const k in det) det[k].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
       return { o, det };
@@ -342,6 +441,15 @@
       for (const [k, v] of Object.entries(unk)) chk('info', 'EHV utilities', 'RPT division "' + k + '" (EHV bills ₹' + fmt(v) + ') is not mapped to a division.');
     } else chk('error', 'Inputs', 'RPT Details (Perfoma-20) not loaded — EHV utilities are zero.');
 
+    const unitsBy = {}; const unitNames = {};
+    if (X.units) {
+      for (const [nm, v] of X.units.rows) {
+        const d = divList.find(dd => norm(dd) === norm(nm)) || (M.unitAlias && M.unitAlias[nm]);
+        if (d) { unitsBy[d] = (unitsBy[d] || 0) + v; unitNames[d] = nm; }
+        else if (Math.abs(v) > 0.001 && !(nameLoc[nm] && LOC[nameLoc[nm]].type === 'CIRCLE')) chk('warn', 'Units', 'Units column "' + nm + '" (' + fmt(v) + ' MWh) is not an O&M division.');
+      }
+    } else chk('error', 'Inputs', 'ENERGY UNIT WORKING not loaded.');
+    const UNITS_T = sum(divList.map(d => unitsBy[d] || 0));
     // ---- base per division (J), circle office (I)
     const D = {};
     for (const d of divList) {
@@ -351,13 +459,15 @@
       const x = { loc, circle: divCircle[d], J: o, det, J1, J3, gfaTB: cl(loc, 10), accTB: cl(loc, 12) };
       x.AA1 = e.nav; x.AA3 = e.gfa; x.AA7 = e.util; x.AA9 = e.sal; x.AA11 = e.dep;
       x.U1 = J1 - x.AA1; x.U3 = J3 - x.AA3;
-      x.U6 = div0(o.rm * x.U3, J3); x.AA6 = o.rm - x.U6;
+      const lvR = b => b === 'gfa' ? div0(x.U3, J3) : div0(x.U1, J1);
+      x.rRm = lvR(AL.rmSplit); x.rOh = lvR(AL.ohSplit); x.rFin = lvR(AL.finSplit);
+      x.U6 = o.rm * x.rRm; x.AA6 = o.rm - x.U6;
       x.U7 = o.util - x.AA7;
       x.U8 = div0(o.dexp * x.U1, J1); x.AA8 = o.dexp - x.U8;
       x.U9 = o.emp - x.AA9;
-      x.U10 = div0(o.opoh * x.U1, J1); x.AA10 = o.opoh - x.U10;
+      x.U10 = o.opoh * x.rOh; x.AA10 = o.opoh - x.U10;
       x.U11 = o.dep - x.AA11;
-      x.U12 = div0(o.fin * x.U1, J1); x.AA12 = o.fin - x.U12;
+      x.U12 = o.fin * x.rFin; x.AA12 = o.fin - x.U12;
       if (x.U7 < -0.5) chk('warn', 'Utilities', d + ': EHV utility bills (₹' + fmt(x.AA7) + ') exceed TB utilities (₹' + fmt(o.util) + ').');
       if (x.U9 < 0) chk('warn', 'Salary', d + ': EHV salary exceeds TB salary.');
       D[d] = x;
@@ -372,11 +482,17 @@
       for (const d of c.divs) {
         const x = D[d];
         x.J14 = div0(x.J1 * o.rev61, Q[1]); x.J15 = div0(x.J1 * o.rev62, Q[1]);
+        if (AL.circleBasis === 'nav') { // every circle head on division NAV, split LV / EHV on NAV
+          const lv = div0(x.U1, Q[1]), ev = div0(x.AA1, Q[1]);
+          x.U16 = lv * o.rm; x.AA16 = ev * o.rm; x.U16u = lv * o.util; x.AA16u = ev * o.util; x.U17 = lv * o.emp; x.AA17 = ev * o.emp;
+          x.U18 = lv * o.opoh; x.AA18 = ev * o.opoh; x.U19 = lv * o.dep; x.AA19 = ev * o.dep;
+        } else {
         x.U16 = div0(x.U6 * o.rm, Q.rm); x.AA16 = div0(x.AA6 * o.rm, Q.rm);
         x.U16u = div0(x.U7 * o.util, Q.util); x.AA16u = div0(x.AA7 * o.util, Q.util); // circle utilities (extra row; nil in filed data)
         x.U17 = div0(x.U9 * o.emp, Q.emp); x.AA17 = div0(x.AA9 * o.emp, Q.emp);
         x.U18 = div0(x.U10 * o.opoh, Q.opoh); x.AA18 = div0(x.AA10 * o.opoh, Q.opoh);
         x.U19 = div0(x.U11 * o.dep, Q.dep); x.AA19 = div0(x.AA11 * o.dep, Q.dep);
+        }
         x.U20 = div0(x.U1 * o.fin, Q[1]); x.AA20 = div0(x.AA1 * o.fin, Q[1]);
         x.U20d = div0(x.U1 * o.dexp, Q[1]); x.AA20d = div0(x.AA1 * o.dexp, Q[1]); // circle 74103 (nil)
         x.U22 = x.U16 + x.U16u + x.U17 + x.U18 + x.U19 + x.U20 + x.U20d;
@@ -422,11 +538,15 @@
     for (const d of divList) D[d].lvNav = lvNavOf(d);
     const BX3 = sum(divList.map(d => D[d].J1));
     const BK1 = sum(divList.map(d => D[d].lvNav));
+    const GFA_T = sum(divList.map(d => D[d].J3));
+    const LVGFA_T = sum(divList.map(d => D[d].U3));
+    const uSh = d => div0(unitsBy[d] || 0, UNITS_T);
+    if ((AL.hoBasis === 'units' || AL.sldcBasis === 'units' || AL.ehvPool === 'units') && !UNITS_T) chk('error', 'Allocation', 'Units are the sharing basis but no units are loaded.');
 
     // ---- HO allocation (TB Final HO)
     const HOrows = { rev61: hoCH.o.rev61, rev62: hoCH.o.rev62, rm: hoCH.o.rm, util: hoCH.o.util, dexp: hoCH.o.dexp, emp: hoSalary, opoh: hoCH.o.opoh, dep: hoCH.o.dep, fin: hoCH.o.fin };
     for (const d of divList) {
-      const x = D[d]; const s = div0(x.J1, BX3); x.hoShare = s;
+      const x = D[d]; const s = AL.hoBasis === 'gfa' ? div0(x.J3, GFA_T) : AL.hoBasis === 'units' ? uSh(d) : div0(x.J1, BX3); x.hoShare = s;
       x.ho = {}; for (const k in HOrows) x.ho[k] = s * HOrows[k];
       x.hoAdmin = x.ho.rm + x.ho.util + x.ho.dexp + x.ho.emp + x.ho.opoh + x.ho.dep;
       x.hoFin = x.ho.fin; x.hoRev = x.ho.rev61 + x.ho.rev62;
@@ -436,7 +556,7 @@
     const slEHV = {};
     for (const k of ['rm', 'util', 'dexp', 'emp', 'opoh', 'dep', 'fin']) slEHV[k] = SLrows[k];
     for (const d of divList) {
-      const x = D[d]; const sRev = div0(x.lvNav, BK1), sCost = div0(x.lvNav, BX3);
+      const x = D[d]; const sRev = AL.sldcBasis === 'units' ? uSh(d) : div0(x.lvNav, BK1), sCost = AL.sldcBasis === 'units' ? uSh(d) * div0(BK1, BX3) : div0(x.lvNav, BX3);
       x.slShareRev = sRev; x.slShareCost = sCost; x.sl = {};
       x.sl.rev61 = sRev * SLrows.rev61; x.sl.rev62 = sRev * SLrows.rev62;
       for (const k of ['rm', 'util', 'dexp', 'emp', 'opoh', 'dep', 'fin']) { x.sl[k] = sCost * SLrows[k]; slEHV[k] -= x.sl[k]; }
@@ -462,7 +582,7 @@
       rm: { sldc: slEHV.rm, div: P.rm - slEHV.rm }, util: { sldc: slEHV.util, div: P.util - slEHV.util }, dexp: { sldc: slEHV.dexp, div: P.dexp - slEHV.dexp },
       emp: { sldc: slEHV.emp, div: P.emp - slEHV.emp }, opoh: { sldc: slEHV.opoh, div: P.opoh - slEHV.opoh }, dep: { sldc: slEHV.dep, div: P.dep - slEHV.dep }, fin: { sldc: slEHV.fin, div: P.fin - slEHV.fin }
     };
-    for (const d of divList) { const x = D[d]; x.ispShare = div0(x.lvNav, BK1); x.isp = x.ispShare * P.total; }
+    for (const d of divList) { const x = D[d]; x.ispShare = AL.ehvPool === 'units' ? uSh(d) : AL.ehvPool === 'lvgfa' ? div0(x.U3, LVGFA_T) : div0(x.lvNav, BK1); x.isp = x.ispShare * P.total; }
 
     // ---- division C-2 lines
     const out = { div: {}, circle: {}, company: null };
@@ -486,14 +606,6 @@
         capCur[d] = (capCur[d] || 0) + kva; (capRows[d] || (capRows[d] = [])).push([c, dv, kva]);
       }
     } else chk('error', 'Inputs', 'Capacity file not loaded.');
-    const unitsBy = {}; const unitNames = {};
-    if (X.units) {
-      for (const [nm, v] of X.units.rows) {
-        const d = divList.find(dd => norm(dd) === norm(nm));
-        if (d) { unitsBy[d] = (unitsBy[d] || 0) + v; unitNames[d] = nm; }
-        else if (Math.abs(v) > 0.001 && !(nameLoc[nm] && LOC[nameLoc[nm]].type === 'CIRCLE')) chk('warn', 'Units', 'Units column "' + nm + '" (' + fmt(v) + ' MWh) is not an O&M division.');
-      }
-    } else chk('error', 'Inputs', 'ENERGY UNIT WORKING not loaded.');
     for (const d of divList) {
       const inst = M.priorCap[d] || 0; const tot = capCur[d] != null ? capCur[d] : 0;
       if (capCur[d] == null && X.capacity) chk('warn', 'Capacity', d + ' has no transformers in the capacity file.');
@@ -522,12 +634,13 @@
     const constExp = headSum(CONSTlocs, h => h >= 70000 && h < 80000);
     const A = -sum(Object.values(nciBy)), B = -sum(Object.values(constInc)), Cg = gratuityExcluded;
     const Dn = sum(Object.values(nceBy)), En = sum(Object.values(constExp)), Fg = G13;
-    let finTB = 0; const plBy = {};
-    for (const loc of Object.keys(TB)) for (const [h, v] of Object.entries(TB[loc])) { const hn = +h; if (hn >= 60000 && hn < 80000) { finTB -= v[2]; } }
+    let finTB = 0; // profit as in the books: always from the uploaded TB rows (accruals and adjustments are cost-records only)
+    for (const [h, loc, , , c] of X.tb.rows) { const hn = +h; if (hn >= 60000 && hn < 80000) finTB -= c; }
+    const accTotal = sum(accrualRows.map(a => a.delta));
     // balance-sheet heads (below 60000) that carry a costing head are charged in cost but are not in the P&L
     const bsBy = headSum(OMlocs, (h, k) => h < 60000 && h !== 10 && h !== 12 && k && k !== 'nci' && k !== 'nce');
     const bsCost = sum(Object.values(bsBy));
-    const income = A + B + Cg, expense = Dn + En + Fg - bsCost;
+    const income = A + B + Cg + adjCostOnly + accTotal, expense = Dn + En + Fg - bsCost;
     const costProfit = comp.c2.margin;
     const computed = costProfit + income - expense;
     const residual = finTB - computed;
@@ -538,7 +651,8 @@
         { label: 'Non-cost income heads (HO, SLDC, circles, divisions)', v: A, heads: nciBy, sign: -1 },
         { label: 'Construction divisions — income', v: B, heads: constInc, sign: -1 },
         { label: 'Gratuity & leave encashment credits not charged in cost (HO credit side)', v: Cg, note: 'Pool shared = HO debit of 75840 + 75862 + 75740 closing + 75900 closing; books carry the net balances.' }
-      ],
+      ].concat(adjRows.some(r => r.from === 'cadj') ? [{ key: 'adj', label: 'Adjustments in cost records (not in books)', v: adjCostOnly, note: 'Cost-only entries from the adjustments register: charged (or credited) in cost records but not in the books.', rows: adjRows.filter(r => r.from === 'cadj') }] : [])
+       .concat(accrualRows.length ? [{ key: 'accr', label: 'Quarterly accruals for year-end items', v: accTotal, note: 'Year-end items spread over the quarters in cost records; the books carry them in Q4 only. Nil at Q4.', rows: accrualRows }] : []),
       expenseItems: [
         { label: 'Non-cost expense heads (HO, SLDC, circles, divisions)', v: Dn, heads: nceBy, sign: 1 },
         { label: 'Construction divisions — expenses', v: En, heads: constExp, sign: 1 },
@@ -570,8 +684,9 @@
       if (Math.abs(capTot - capMapped) > 0.5) chk('error', 'Capacity', 'Capacity file total ' + fmt(capTot) + ' KVA, mapped ' + fmt(capMapped)); else chk('ok', 'Capacity', 'All capacity mapped: ' + fmt(capTot) + ' KVA.');
     }
 
-    const state = { M, X, S, D, C, circles, divList, divCircle, HOrows, SLrows, slEHV, P, Pparts, H3: H3eff, G3: G3eff, E9, E9parts, E10, hoShare5, hoShare10, hoSalary, hoSalAll, G12g, G13, BX3, BK1, hoCH, slCH, capRows, capCur, unitNames, gratuityExcluded, d2, TB, ehv, cl, dr, crd };
-    return { out, d2, checks, state, settings: S };
+    const state = { AL, headNames, adjRows, accrualRows, unitsBy, UNITS_T, GFA_T, LVGFA_T, M, X, S, D, C, circles, divList, divCircle, HOrows, SLrows, slEHV, P, Pparts, H3: H3eff, G3: G3eff, E9, E9parts, E10, hoShare5, hoShare10, hoSalary, hoSalAll, G12g, G13, BX3, BK1, hoCH, slCH, capRows, capCur, unitNames, gratuityExcluded, d2, TB, ehv, cl, dr, crd };
+    if (adjRows.length) chk('info', 'Adjustments', adjRows.length + ' applied adjustment' + (adjRows.length > 1 ? 's' : '') + ' from the register are in these figures.');
+    return { out, d2, checks, state, settings: S, alloc: AL };
   }
 
   function fmt(v) { const n = Math.round(v); return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-IN'); }
@@ -582,7 +697,7 @@
   function trace(R, level, id, line) {
     const st = R.state; const M = st.M;
     const hd = h => { const m = M.tbMap[h]; return m ? m[1] : 'Head ' + h; };
-    const heads = (det, k) => (det[k] || []).map(([h, v]) => ({ label: h + ' ' + hd(h), v }));
+    const heads = (det, k) => (det[k] || []).map(([h, v]) => (typeof h === 'string' && R.state.headNames[h]) ? { label: R.state.headNames[h], v, adj: true } : { label: h + ' ' + hd(h), v });
     const aggSteps = divs => {
       if (line.startsWith('c1') || ['total', 'cos', 'margin'].includes(line)) return null;
       const acc = [];
@@ -620,7 +735,7 @@
       case 'dexp': step('TB 74103-type direct expenses × LV NAV ÷ total NAV', x.U8, 'Nil — 74103 is mapped to R&M'); break;
       case 'rm':
         step('TB R&M (16 heads incl. 74103)', x.J.rm, 'Trial Balance — loc ' + x.loc, heads(x.det, 'rm'));
-        step('Less: EHV share of R&M (on EHV GFA ÷ total GFA)', x.U6 - x.J.rm, 'LV GFA ' + fmt(x.U3) + ' ÷ total GFA ' + fmt(x.J3) + ' = ' + pct(x.U3 / x.J3) + ' stays in LV. Total GFA = TB group 10; EHV GFA = asset register ' + fmt(x.AA3), e.assets.map(a => ({ label: 'EHV GFA ' + a.code + ' ' + a.name, v: a.gfa })));
+        step('Less: EHV share of R&M (on ' + (st.AL.rmSplit === 'nav' ? 'EHV NAV ÷ total NAV' : 'EHV GFA ÷ total GFA') + ')', x.U6 - x.J.rm, (st.AL.rmSplit === 'nav' ? 'LV NAV ' + fmt(x.U1) + ' ÷ total NAV ' + fmt(x.J1) : 'LV GFA ' + fmt(x.U3) + ' ÷ total GFA ' + fmt(x.J3)) + ' = ' + pct(x.rRm) + ' stays in LV. Total GFA = TB group 10; EHV GFA = asset register ' + fmt(x.AA3), e.assets.map(a => ({ label: 'EHV GFA ' + a.code + ' ' + a.name, v: a.gfa })));
         break;
       case 'dep':
         step('TB depreciation (group 77)', x.J.dep, 'Trial Balance — loc ' + x.loc, heads(x.det, 'dep'));
@@ -629,8 +744,8 @@
         break;
       case 'ooh': {
         const r = x.U1 / x.J1;
-        step('Own other production overheads (76) — LV share on NAV', x.U10, fmt(x.J.opoh) + ' × ' + pct(r) + ' (LV NAV ' + fmt(x.U1) + ' ÷ total NAV ' + fmt(x.J1) + ')', heads(x.det, 'opoh'));
-        step('Own finance heads (78) — LV share on NAV', x.U12, fmt(x.J.fin) + ' × ' + pct(r), heads(x.det, 'fin'));
+        step('Own other production overheads (76) — LV share on ' + (st.AL.ohSplit === 'gfa' ? 'GFA' : 'NAV'), x.U10, fmt(x.J.opoh) + ' × ' + pct(x.rOh) + (st.AL.ohSplit === 'gfa' ? ' (LV GFA ' + fmt(x.U3) + ' ÷ total GFA ' + fmt(x.J3) + ')' : ' (LV NAV ' + fmt(x.U1) + ' ÷ total NAV ' + fmt(x.J1) + ')'), heads(x.det, 'opoh'));
+        step('Own finance heads (78) — LV share on ' + (st.AL.finSplit === 'gfa' ? 'GFA' : 'NAV'), x.U12, fmt(x.J.fin) + ' × ' + pct(x.rFin), heads(x.det, 'fin'));
         step('Circle office cost — LV share', x.U22, cname + ' own expenses shared on actuals', [
           { label: 'R&M ' + fmt(cc.I.rm) + ' × LV R&M ' + fmt(x.U6) + ' ÷ circle R&M ' + fmt(cc.Q.rm), v: x.U16 },
           { label: 'Salary ' + fmt(cc.I.emp) + ' × LV salary ' + fmt(x.U9) + ' ÷ circle salary ' + fmt(cc.Q.emp), v: x.U17 },
@@ -638,12 +753,12 @@
           { label: 'Depreciation ' + fmt(cc.I.dep) + ' × LV dep ' + fmt(x.U11) + ' ÷ ' + fmt(cc.Q.dep), v: x.U19 },
           { label: 'Finance ' + fmt(cc.I.fin) + ' × LV NAV ÷ circle NAV', v: x.U20 },
           { label: 'Utilities / 74103 (circle)', v: x.U16u + x.U20d }]);
-        step('SLDC cost — LV share', x.slAdmin, 'SLDC × LV NAV ' + fmt(x.lvNav) + ' ÷ total NAV ' + fmt(st.BX3) + ' = ' + pct(x.slShareCost), ['rm', 'util', 'emp', 'opoh', 'dep'].map(k => ({ label: 'SLDC ' + k + ' ' + fmt(st.SLrows[k]), v: x.sl[k] })));
+        step('SLDC cost — LV share', x.slAdmin, (st.AL.sldcBasis === 'units' ? 'SLDC × units share ' + pct(div0(st.unitsBy[id] || 0, st.UNITS_T)) + ' × total LV NAV ÷ total NAV' : 'SLDC × LV NAV ' + fmt(x.lvNav) + ' ÷ total NAV ' + fmt(st.BX3)) + ' = ' + pct(x.slShareCost), ['rm', 'util', 'emp', 'opoh', 'dep'].map(k => ({ label: 'SLDC ' + k + ' ' + fmt(st.SLrows[k]), v: x.sl[k] })));
         step('SLDC finance — LV share', x.slFin, 'SLDC finance ' + fmt(st.SLrows.fin) + ' × ' + pct(x.slShareCost));
         break; }
       case 'isp': {
         const P = st.P;
-        step('Share of company EHV pool', x.isp, 'LV NAV ' + fmt(x.lvNav) + ' ÷ total LV NAV ' + fmt(st.BK1) + ' = ' + pct(x.ispShare) + ' of ₹' + fmt(P.total), [
+        step('Share of company EHV pool', x.isp, (st.AL.ehvPool === 'units' ? 'Units ' + fmt(st.unitsBy[id] || 0) + ' ÷ total units ' + fmt(st.UNITS_T) : st.AL.ehvPool === 'lvgfa' ? 'LV GFA ' + fmt(x.U3) + ' ÷ total LV GFA ' + fmt(st.LVGFA_T) : 'LV NAV ' + fmt(x.lvNav) + ' ÷ total LV NAV ' + fmt(st.BK1)) + ' = ' + pct(x.ispShare) + ' of ₹' + fmt(P.total), [
           { label: 'EHV R&M (GFA split) incl. SLDC ' + fmt(st.Pparts.rm.sldc), v: P.rm }, { label: 'EHV utilities (actual bills)', v: P.util },
           { label: 'EHV salary (payroll) incl. SLDC ' + fmt(st.Pparts.emp.sldc), v: P.emp }, { label: 'EHV other production OH (NAV split)', v: P.opoh },
           { label: 'EHV depreciation (asset register) incl. SLDC', v: P.dep }, { label: 'Less: EHV grant', v: -P.grant },
@@ -651,16 +766,16 @@
         step('This division contributed to the pool', x.AA6 + x.AA7 + x.AA8 + x.AA9 + x.AA10 + x.AA11 - x.grantEHV + x.AA12 + x.AA22, 'R&M ' + fmt(x.AA6) + ', utilities ' + fmt(x.AA7) + ', salary ' + fmt(x.AA9) + ', OH ' + fmt(x.AA10) + ', depreciation ' + fmt(x.AA11) + ', grant −' + fmt(x.grantEHV) + ', circle ' + fmt(x.AA22) + ' (memo, not added)');
         T.memoLast = true; break; }
       case 'adm':
-        step('HO administrative cost × division share of total NAV', x.hoAdmin, 'NAV ' + fmt(x.J1) + ' ÷ ' + fmt(st.BX3) + ' = ' + pct(x.hoShare), [
+        step('HO administrative cost × division share of total ' + ({ gfa: 'GFA', units: 'units' }[st.AL.hoBasis] || 'NAV'), x.hoAdmin, (st.AL.hoBasis === 'gfa' ? 'GFA ' + fmt(x.J3) + ' ÷ ' + fmt(st.GFA_T) : st.AL.hoBasis === 'units' ? 'Units ' + fmt(st.unitsBy[id] || 0) + ' ÷ ' + fmt(st.UNITS_T) : 'NAV ' + fmt(x.J1) + ' ÷ ' + fmt(st.BX3)) + ' = ' + pct(x.hoShare), [
           { label: 'HO R&M ' + fmt(st.HOrows.rm), v: x.ho.rm }, { label: 'HO salary (net of pool heads, incl. own pool share) ' + fmt(st.HOrows.emp), v: x.ho.emp },
           { label: 'HO other production OH ' + fmt(st.HOrows.opoh), v: x.ho.opoh }, { label: 'HO depreciation ' + fmt(st.HOrows.dep), v: x.ho.dep }, { label: 'HO utilities / 74103', v: x.ho.util + x.ho.dexp }]);
         break;
-      case 'fin': step('HO finance charges × share of total NAV', x.hoFin, 'HO "Cost of Finance Charges" ₹' + fmt(st.HOrows.fin) + ' × ' + pct(x.hoShare), heads(st.hoCH.det, 'fin')); break;
+      case 'fin': step('HO finance charges × division share (same as HO cost)', x.hoFin, 'HO "Cost of Finance Charges" ₹' + fmt(st.HOrows.fin) + ' × ' + pct(x.hoShare), heads(st.hoCH.det, 'fin')); break;
       case 'nsr':
         step('Own revenue (61) and other operating income (62)', -(x.J.rev61 + x.J.rev62), 'Trial Balance — loc ' + x.loc, heads(x.det, 'rev61').concat(heads(x.det, 'rev62')).map(r => ({ label: r.label, v: -r.v })));
         step('Circle office revenue × total NAV share', -(x.J14 + x.J15), cname);
-        step('HO revenue × total NAV share', -x.hoRev, 'HO 61 ₹' + fmt(-st.HOrows.rev61) + ', 62 ₹' + fmt(-st.HOrows.rev62) + ' × ' + pct(x.hoShare));
-        step('SLDC revenue × LV NAV share', -x.slRev, 'SLDC revenue × ' + pct(x.slShareRev));
+        step('HO revenue × division share (same as HO cost)', -x.hoRev, 'HO 61 ₹' + fmt(-st.HOrows.rev61) + ', 62 ₹' + fmt(-st.HOrows.rev62) + ' × ' + pct(x.hoShare));
+        step('SLDC revenue × division share (' + (st.AL.sldcBasis === 'units' ? 'units' : 'LV NAV') + ')', -x.slRev, 'SLDC revenue × ' + pct(x.slShareRev));
         break;
       default: {
         const l = R.out.div[id].c2; step(lineName(line), l[line] || 0, 'Total of the lines above');
@@ -671,5 +786,5 @@
   }
   function lineName(k) { const l = LINES.find(x => x[0] === k); return l ? l[1] + '. ' + l[2] : k; }
 
-  return { parsers, FILES, compute, trace, LINES, INPUT_LINES, CH_LABEL, fmt, norm, lineName };
+  return { parsers, parseFile, controls, FIELDS, colLetter, FILES, compute, trace, LINES, INPUT_LINES, CH_LABEL, fmt, norm, lineName, ALLOC_DEFAULT };
 });

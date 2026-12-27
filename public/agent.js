@@ -105,7 +105,7 @@
   const pick = (o, ks) => { const x = {}; for (const k of ks) x[k] = r0(o[k]); return x; };
   function context() {
     const M = ST.M, R = ST.R, X = ST.X || {};
-    const base = { today: new Date().toISOString().slice(0, 10), currentFY: M && M.fy, prevFY: M && M.prevFy, company: M && M.company, dataSource: ST.srcNote, uploadedAt: X.meta && X.meta.parsedAt, files: X.meta && X.meta.files, settings: ST.settings };
+    const base = { today: new Date().toISOString().slice(0, 10), period: window.GETCOApp.periodLabel ? window.GETCOApp.periodLabel(ST.period) : '', recordsAre: 'upto-quarter (year to date) figures', lastYearSource: M && M.priorSource, currentFY: M && M.fy, prevFY: M && M.prevFy, company: M && M.company, dataSource: ST.srcNote, uploadedAt: X.meta && X.meta.parsedAt, files: X.meta && X.meta.files, settings: ST.settings };
     if (!M || !R) return Object.assign(base, { status: 'No computed data. The 8 Excel files are not all uploaded yet.', missingFiles: missingFiles(X) });
     const co = R.out.company;
     const SUB = ['cosp', 'tsa', 'coss', 'csbf'];
@@ -120,7 +120,7 @@
       const x = D[d], o = R.out.div[d], e = R.state.ehv[d] || {};
       return { name: d, district: (M.divDistrict || {})[d] || null, circle: R.state.circles.find(c => c.divs.includes(d)).name, c2: c2(o.c2), c1: c1(o.c1), derived: derived(o),
         lastYear: M.prior.div[d] ? { c2: c2(fin(M.prior.div[d].c2)), c1: c1(M.prior.div[d].c1) } : null,
-        filed: M.filed.div[d] && M.fy === (X.meta && X.meta.fy || M.fy) ? { c2: c2(fin(M.filed.div[d].c2)) } : null,
+        filed: M.filed.div[d] ? { c2: c2(fin(M.filed.div[d].c2)) } : null,
         tbOwn: pick(x.J, ['rm', 'util', 'emp', 'opoh', 'dep', 'fin', 'rev61', 'rev62']),
         ehv: { gfa: r0(e.gfa), nav: r0(e.nav), depreciation: r0(e.dep), salary: r0(e.sal), utilities: r0(e.util), subStations: (e.assets || []).length },
         totalGFA: r0(x.J3), totalNAV: r0(x.J1), lvNAV: r0(x.lvNav || x.U1) };
@@ -131,7 +131,7 @@
     return Object.assign(base, {
       status: 'Computed', amountsIn: 'whole rupees; capacity KVA; units MWh',
       c2LineOrder: lineLegend, c1Fields: 'inst = installed capacity (KVA), enh = enhanced during year (KVA), tot = total capacity (KVA), units = units transmitted (MWh)',
-      companyTotal: { c2: c2(co.c2), c1: c1(co.c1), derived: derived(co), lastYear: { c2: c2(fin(M.prior.company.c2)), c1: c1(M.prior.company.c1) }, filed: { c2: c2(fin(M.filed.company.c2)), c1: c1(M.filed.company.c1) } },
+      companyTotal: { c2: c2(co.c2), c1: c1(co.c1), derived: derived(co), lastYear: M.prior.company ? { c2: c2(fin(M.prior.company.c2)), c1: c1(M.prior.company.c1) } : null, filed: M.filed.company ? { c2: c2(fin(M.filed.company.c2)), c1: c1(M.filed.company.c1) } : null },
       circles, divisions,
       headOfficeOwnCost: pick(R.state.HOrows, ['rm', 'util', 'dexp', 'emp', 'opoh', 'dep', 'fin', 'rev61', 'rev62']),
       sldcOwnCost: pick(R.state.SLrows, ['rm', 'util', 'dexp', 'emp', 'opoh', 'dep', 'fin', 'rev61', 'rev62']),

@@ -36,3 +36,12 @@ Files are read in the browser. One-time data (circles, divisions, codes, TB head
 
 ## MIS report
 MIS tab → Download MIS Report: Excel (ExcelJS, graphs as pictures) or PDF (jsPDF), company, circle-wise and division-wise, this year vs last year.
+
+## Quarters, masters log and adjustments (Dec 2026)
+- **Periods.** Records are upto-quarter (Q1 Apr–Jun, Q2 Apr–Sep, Q3 Apr–Dec, Q4 full year). The picker at the top chooses the period. Each saved run is kept in Blob at `runs/<FY>-Q<n>.json` (FY 2025-26 Q4 keeps `runs/current.json`), with a small snapshot of its C-1/C-2/D-2 used as last year's figures and opening capacity for later periods.
+- **Masters change log** (`api/config.js`, Blob `config/config.json`, rules in `public/cfg-core.js`). Every change has a start quarter, a reason, a preview of its impact and undo. Settings are now shared on the server, not per browser.
+- **Adjustments register** (Tracing → Adjustments register). Draft → applied; reversal instead of delete. Applied entries become extra heads at their location, so LV/EHV splits and allocations follow the normal rule; cost-only entries add the D-2 line "Adjustments in cost records (not in books)".
+- **Year-end items** for Q1–Q3: A as booked, B spread on last year's full year, C spread on an entered amount. B/C add the D-2 line "Quarterly accruals for year-end items" (nil at Q4).
+- **Allocation basis** can be changed in masters (R&M/overheads/finance LV split, HO, SLDC, EHV pool, circle office). Defaults reproduce the filed working.
+- **File check and column mapping.** Each upload shows sheet, heading row, columns used and control totals. An unknown layout is not guessed: the admin maps sheet, heading row and columns once (saved as a format profile; amounts can be in lakh or thousand). Other spellings of headings can be added in Masters → Settings & file formats.
+- `public/masters-ui.js` holds the Masters editor, adjustments register, change log view and mapping screen.

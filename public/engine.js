@@ -228,8 +228,61 @@
     const nums = row.slice(li + 1).filter(c => typeof c === 'number');
     let unit = 'lakhs';
     for (const r of rows.slice(0, 10)) for (const c of (r || [])) if (/in\s*lakh/i.test(str(c))) unit = 'lakhs';
-    return { sheet: name, cur: nums[0] || 0, prev: nums[1] || 0, unit };
+    const out = { sheet: name, cur: nums[0] || 0, prev: nums[1] || 0, unit };
+    // ---- P&L lines that carry a note number (down to profit before tax)
+    const hi = rows.findIndex(r => (r || []).some(c => /^note\s*no/i.test(str(c))));
+    const pbtI = rows.indexOf(row);
+    if (hi >= 0) {
+      const H = rows[hi]; const cN = H.findIndex(c => /^note\s*no/i.test(str(c))); const cL = Math.max(0, H.findIndex(c => /particulars/i.test(str(c))));
+      out.plLines = [];
+      for (let i = hi + 1; i <= pbtI; i++) { const r = rows[i] || []; const nt = num(r[cN]); if (nt && str(r[cL])) out.plLines.push({ label: str(r[cL]), note: nt, cur: num(r[cN + 1]), prev: num(r[cN + 2]) }); }
+    }
+    // ---- Notes to Accounts: each note line = a row whose rupee column is SUMIF on the TB "Sub Group"
+    const cellAt = (ws, r, c) => ws['!data'] ? ((ws['!data'][r] || [])[c] || null) : Array.isArray(ws[r]) ? (ws[r][c] || null) : (ws[XLSX.utils.encode_cell({ r, c })] || null);
+    const nn = wb.SheetNames.find(s => /^notes to accounts-ii/i.test(s.trim())) || wb.SheetNames.find(s => /notes to accounts/i.test(s));
+    const noteSet = new Set((out.plLines || []).map(l => l.note));
+    if (nn && noteSet.size) {
+      const ws = wb.Sheets[nn]; const last = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).e.r : 2000;
+      out.notesSheet = nn; out.notes = []; let note = null, title = '', group = '';
+      for (let r = 0; r <= last; r++) {
+        const v = c => { const x = cellAt(ws, r, c); return x ? x.v : null; };
+        const b = v(1), c = str(v(2)), d = str(v(3));
+        if (typeof b === 'number' && c) { note = b; title = c; group = ''; continue; }
+        if (note == null || !noteSet.has(note)) continue;
+        const J = cellAt(ws, r, 9), G = cellAt(ws, r, 6);
+        const isLine = J && J.f && /SUMIF/i.test(J.f);
+        if (!isLine) { if (c && v(6) == null && !/particular/i.test(c)) group = c; continue; }
+        const g = num(G && G.v), jv = num(J.v); const calc = Math.round(jv / 1e3) / 100;
+        out.notes.push({ row: r + 1, note, title, group, label: c || d, subs: [d, c].filter(Boolean), cur: g, prev: num(v(7)), J: jv, manual: Math.round((g - calc) * 100) / 100, gf: G && G.f ? String(G.f) : '', ext: /\[\d+\]/.test(J.f) });
+      }
+    }
+    // ---- the TB sheet of file 8: code, name, closing last year, closing this year, sub group, main group, note
+    const tn = wb.SheetNames.find(s => /^trial balance/i.test(s.trim()));
+    if (tn) {
+      const tr = sheetRows(XLSX, wb.Sheets[tn]);
+      const th = tr.findIndex(r => (r || []).some(c => /^account code$/i.test(str(c))));
+      if (th >= 0) {
+        const H = tr[th].map(c => str(c).toLowerCase()); const ix = re => H.findIndex(c => re.test(c));
+        const cC = ix(/^account code$/), cN = ix(/^account head/), cS = ix(/^sub group/), cM = ix(/^main group/), cNo = ix(/^note$/);
+        // closing-balance columns, newest date first (the sheet also keeps older years further right)
+        const yr = c => { const m = /(\d{2})[./-](\d{2})[./-](\d{4})/.exec(c); return m ? +m[3] * 1e4 + +m[2] * 100 + +m[1] : 0; };
+        const cls = H.map((c, j) => /^closing balance/.test(c) ? j : -1).filter(j => j >= 0).sort((a, b) => yr(H[b]) - yr(H[a]));
+        const cCy = cls[0], cLy = cls.length > 1 ? cls[1] : -1; out.tbCols = { cy: H[cCy], ly: cLy >= 0 ? H[cLy] : '' };
+        const subs = new Set((out.notes || []).flatMap(n => n.subs.map(x => x.toLowerCase().trim())));
+        out.tbSheet = tn; out.tb = [];
+        for (let i = th + 1; i < tr.length; i++) {
+          const r = tr[i] || []; const code = num(r[cC]); if (!code) continue;
+          const sub = str(r[cS]); const cy = num(r[cCy]), ly = cLy >= 0 ? num(r[cLy]) : 0;
+          if (!((code >= 60000 && code < 80000) || subs.has(sub.toLowerCase()))) continue;
+          if (!cy && !ly) continue;
+          out.tb.push([Math.round(code), str(r[cN]), sub, str(r[cM]), r[cNo] == null ? '' : str(r[cNo]), cy, ly]);
+        }
+      }
+    }
+    return out;
   };
+  // sheets of file 8 that the system reads (P&L, Notes, TB)
+  const PL_SHEETS = names => [names.find(s => /^p&l ind as$/i.test(s.trim())) || names.find(s => /p&l/i.test(s) && !/quat|quart/i.test(s)), names.find(s => /^notes to accounts-ii/i.test(s.trim())) || names.find(s => /notes to accounts/i.test(s)), names.find(s => /^trial balance/i.test(s.trim()))].filter(Boolean);
 
   // fields each table file needs (for the column-mapping screen)
   const FIELDS = {
@@ -359,9 +412,11 @@
     const unmapped = {};
     for (const [loc, heads] of Object.entries(TB)) for (const [h, v] of Object.entries(heads)) {
       const hn = +h; if (hn === 10 || hn === 12) continue;
-      if (!M.tbMap[h] && hn >= 60000 && Math.abs(v[2]) > 0.5) unmapped[h] = (unmapped[h] || 0) + v[2];
+      if (LOC[loc] && LOC[loc].type === 'CONST') continue; // construction divisions go to D-2 as a whole
+      if (!M.tbMap[h] && !tbMapKey[h] && hn >= 60000 && hn < 80000 && Math.abs(v[2]) > 0.5) unmapped[h] = (unmapped[h] || 0) + v[2];
     }
-    for (const [h, v] of Object.entries(unmapped)) chk('error', 'TB mapping', 'TB head ' + h + ' has a balance of ' + fmt(v) + ' but no costing head. Add it to the head mapping.');
+    for (const [h, v] of Object.entries(unmapped)) chk('warn', 'TB mapping', 'New TB head ' + h + ' has a balance of ' + fmt(v) + ' but no costing head yet. Figures are provisional: confirm it in Cost ↔ P&L → New TB heads.');
+    const unmTotal = sum(Object.values(unmapped));
     const cl = (loc, head) => (TB[loc] && TB[loc][head] ? TB[loc][head][2] : 0);
     const dr = (loc, head) => (TB[loc] && TB[loc][head] ? TB[loc][head][0] : 0);
     const crd = (loc, head) => (TB[loc] && TB[loc][head] ? TB[loc][head][1] : 0);
@@ -640,7 +695,7 @@
     // balance-sheet heads (below 60000) that carry a costing head are charged in cost but are not in the P&L
     const bsBy = headSum(OMlocs, (h, k) => h < 60000 && h !== 10 && h !== 12 && k && k !== 'nci' && k !== 'nce');
     const bsCost = sum(Object.values(bsBy));
-    const income = A + B + Cg + adjCostOnly + accTotal, expense = Dn + En + Fg - bsCost;
+    const income = A + B + Cg + adjCostOnly + accTotal - unmTotal, expense = Dn + En + Fg - bsCost;
     const costProfit = comp.c2.margin;
     const computed = costProfit + income - expense;
     const residual = finTB - computed;
@@ -652,6 +707,7 @@
         { label: 'Construction divisions — income', v: B, heads: constInc, sign: -1 },
         { label: 'Gratuity & leave encashment credits not charged in cost (HO credit side)', v: Cg, note: 'Pool shared = HO debit of 75840 + 75862 + 75740 closing + 75900 closing; books carry the net balances.' }
       ].concat(adjRows.some(r => r.from === 'cadj') ? [{ key: 'adj', label: 'Adjustments in cost records (not in books)', v: adjCostOnly, note: 'Cost-only entries from the adjustments register: charged (or credited) in cost records but not in the books.', rows: adjRows.filter(r => r.from === 'cadj') }] : [])
+       .concat(Object.keys(unmapped).length ? [{ key: 'unm', label: 'Unmapped TB heads (provisional — not yet in cost)', v: -unmTotal, heads: unmapped, sign: -1, note: 'New TB heads with no costing head yet. They are in the books but not in the cost sheets until the admin confirms their mapping.' }] : [])
        .concat(accrualRows.length ? [{ key: 'accr', label: 'Quarterly accruals for year-end items', v: accTotal, note: 'Year-end items spread over the quarters in cost records; the books carry them in Q4 only. Nil at Q4.', rows: accrualRows }] : []),
       expenseItems: [
         { label: 'Non-cost expense heads (HO, SLDC, circles, divisions)', v: Dn, heads: nceBy, sign: 1 },
@@ -684,7 +740,7 @@
       if (Math.abs(capTot - capMapped) > 0.5) chk('error', 'Capacity', 'Capacity file total ' + fmt(capTot) + ' KVA, mapped ' + fmt(capMapped)); else chk('ok', 'Capacity', 'All capacity mapped: ' + fmt(capTot) + ' KVA.');
     }
 
-    const state = { AL, headNames, adjRows, accrualRows, unitsBy, UNITS_T, GFA_T, LVGFA_T, M, X, S, D, C, circles, divList, divCircle, HOrows, SLrows, slEHV, P, Pparts, H3: H3eff, G3: G3eff, E9, E9parts, E10, hoShare5, hoShare10, hoSalary, hoSalAll, G12g, G13, BX3, BK1, hoCH, slCH, capRows, capCur, unitNames, gratuityExcluded, d2, TB, ehv, cl, dr, crd };
+    const state = { unmapped, AL, headNames, adjRows, accrualRows, unitsBy, UNITS_T, GFA_T, LVGFA_T, M, X, S, D, C, circles, divList, divCircle, HOrows, SLrows, slEHV, P, Pparts, H3: H3eff, G3: G3eff, E9, E9parts, E10, hoShare5, hoShare10, hoSalary, hoSalAll, G12g, G13, BX3, BK1, hoCH, slCH, capRows, capCur, unitNames, gratuityExcluded, d2, TB, ehv, cl, dr, crd };
     if (adjRows.length) chk('info', 'Adjustments', adjRows.length + ' applied adjustment' + (adjRows.length > 1 ? 's' : '') + ' from the register are in these figures.');
     return { out, d2, checks, state, settings: S, alloc: AL };
   }
@@ -786,5 +842,5 @@
   }
   function lineName(k) { const l = LINES.find(x => x[0] === k); return l ? l[1] + '. ' + l[2] : k; }
 
-  return { parsers, parseFile, controls, FIELDS, colLetter, FILES, compute, trace, LINES, INPUT_LINES, CH_LABEL, fmt, norm, lineName, ALLOC_DEFAULT };
+  return { PL_SHEETS, parsers, parseFile, controls, FIELDS, colLetter, FILES, compute, trace, LINES, INPUT_LINES, CH_LABEL, fmt, norm, lineName, ALLOC_DEFAULT };
 });

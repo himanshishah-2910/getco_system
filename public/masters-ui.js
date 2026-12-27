@@ -496,7 +496,7 @@
     if (out.length) h2.insertAdjacentHTML('afterend', `<div class="banner">${out.join('<br>')}</div>`);
   }
   window.GETCOExt = {
-    renderMasters,
+    renderMasters, changeDialog,
     mapView: tab => tab === 'adj' ? adjView() : `${logView(false)}`,
     bindMap: tab => { if (tab === 'adj') bindAdj(); },
     bindMapping,

@@ -92,6 +92,7 @@ body[data-tab=inputs]{--acc:#46525e;--acct:light-dark(#eef1f4,#1c242c)}
 body[data-tab=c1]{--acc:#0F6E56;--acct:light-dark(#E1F5EE,#0b2f26)}
 body[data-tab=c2]{--acc:#185FA5;--acct:light-dark(#E6F1FB,#0f2a44)}
 body[data-tab=d2]{--acc:#534AB7;--acct:light-dark(#EEEDFE,#221f45)}
+body[data-tab=pnl]{--acc:#137A86;--acct:light-dark(#E1F3F5,#0b2c30)}
 body[data-tab=trace]{--acc:#854F0B;--acct:light-dark(#FAEEDA,#33220a)}
 body[data-tab=mis]{--acc:#3B6D11;--acct:light-dark(#EAF3DE,#1c2d0c)}
 body[data-tab=map]{--acc:#993556;--acct:light-dark(#FBEAF0,#3a1626)}
@@ -112,6 +113,7 @@ body[data-tab=masters]{--acc:#5E5E5E;--acct:light-dark(#EFEFEF,#262626)}
 .tabs a[data-t=d2]{--tt:#EEEDFE;--tc:#3C3489;--td:#534AB7}
 .tabs a[data-t=trace]{--tt:#FAEEDA;--tc:#633806;--td:#854F0B}
 .tabs a[data-t=mis]{--tt:#EAF3DE;--tc:#27500A;--td:#3B6D11}
+.tabs a[data-t=pnl]{--tt:#E1F3F5;--tc:#0B4A52;--td:#137A86}
 .tabs a[data-t=map]{--tt:#FBEAF0;--tc:#72243E;--td:#993556}
 .tabs a[data-t=masters]{--tt:#EFEFEF;--tc:#2C2C2C;--td:#5E5E5E}
 main h2{border-left:5px solid var(--acc);padding-left:10px}
@@ -155,7 +157,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
     <button id="btnLogout" class="hide">Log out</button>
   </div>
   <nav class="tabs" id="tabs">
-    <a href="#inputs" data-t="inputs" data-admin>Inputs &amp; checks</a><a href="#c1" data-t="c1">Part C-1</a><a href="#c2" data-t="c2">Part C-2</a><a href="#d2" data-t="d2">Part D-2</a><a href="#trace" data-t="trace">Tracing &amp; mapping</a><a href="#mis" data-t="mis">MIS</a><a href="#map" data-t="map">Gujarat map</a><a href="#masters" data-t="masters" data-admin>Masters &amp; settings</a>
+    <a href="#inputs" data-t="inputs" data-admin>Inputs &amp; checks</a><a href="#c1" data-t="c1">Part C-1</a><a href="#c2" data-t="c2">Part C-2</a><a href="#d2" data-t="d2">Part D-2</a><a href="#trace" data-t="trace">Tracing &amp; mapping</a><a href="#mis" data-t="mis">MIS</a><a href="#pnl" data-t="pnl">Cost ↔ P&amp;L</a><a href="#map" data-t="map">Gujarat map</a><a href="#masters" data-t="masters" data-admin>Masters &amp; settings</a>
   </nav>
 </div>
 <main id="main"><p class="muted">Loading data…</p></main>
@@ -278,7 +280,7 @@ function run() {
 }
 
 // ---------------- routing ----------------
-const TABS = ['inputs', 'c1', 'c2', 'd2', 'trace', 'mis', 'map', 'masters'];
+const TABS = ['inputs', 'c1', 'c2', 'd2', 'trace', 'pnl', 'mis', 'map', 'masters'];
 const ADMIN_TABS = ['inputs', 'masters'];
 function route() {
   if (!ST.M) return;
@@ -291,7 +293,7 @@ function route() {
   for (const a of document.querySelectorAll('#tabs a')) { if (a.getAttribute('href') === '#' + t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   if (!ST.R && !ADMIN_TABS.includes(t)) { $('#main').innerHTML = '<div class="card"><h2>Data is not ready yet</h2><p>The admin has not uploaded this year\'s 8 Excel files yet. Please check again later.</p></div>'; return; }
   const EXT_R = window.GETCOExt || {};
-  ({ inputs: renderInputs, c1: renderC1, c2: renderC2, d2: renderD2, trace: renderTrace, mis: renderMIS, map: renderMap, masters: EXT_R.renderMasters || renderMasters })[t]();
+  ({ inputs: renderInputs, c1: renderC1, c2: renderC2, d2: renderD2, trace: renderTrace, mis: renderMIS, map: renderMap, pnl: () => EXT_R.renderPnl(), masters: EXT_R.renderMasters || renderMasters })[t]();
   if (EXT_R.afterRender) EXT_R.afterRender(t);
 }
 window.addEventListener('hashchange', route);
@@ -884,7 +886,9 @@ async function processPending() {
     for (const [k, f] of Object.entries(ST.pending)) {
       busy('Reading ' + f.name + '…'); msg.textContent = 'Reading ' + f.name + '…';
       await new Promise(r => setTimeout(r, 30));
-      const wb = await readWb(f, k === 'pl' ? { sheets: [(fm.pl && fm.pl.sheet) || 'P&L Ind AS'] } : {});
+      let ro = {};
+      if (k === 'pl') { const names = (await readWb(f, { bookSheets: true })).SheetNames; const sh = G.PL_SHEETS(names); if (fm.pl && fm.pl.sheet) sh[0] = fm.pl.sheet; ro = { sheets: sh.length ? sh : [names[0]], cellFormula: true }; }
+      const wb = await readWb(f, ro);
       try { X[k] = G.parseFile(k, XLSX, wb, ST.M, { fmt: fm[k], syn: sy[k] }); X.meta.files[k] = f.name; delete ST.pending[k]; }
       catch (e) { if (e.code === 'HEADER_NOT_FOUND') ST.mapNeed[k] = { file: f, err: { message: e.message, fields: e.fields, sheets: e.sheets, table: e.table } }; else throw e; }
     }
@@ -1085,6 +1089,7 @@ boot();
 }
 </script>
 <script src="masters-ui.js"></script>
+<script src="pnl-ui.js"></script>
 <script src="agent.js"></script>
 </body>
 </html>

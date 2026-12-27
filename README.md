@@ -45,3 +45,8 @@ MIS tab → Download MIS Report: Excel (ExcelJS, graphs as pictures) or PDF (jsP
 - **Allocation basis** can be changed in masters (R&M/overheads/finance LV split, HO, SLDC, EHV pool, circle office). Defaults reproduce the filed working.
 - **File check and column mapping.** Each upload shows sheet, heading row, columns used and control totals. An unknown layout is not guessed: the admin maps sheet, heading row and columns once (saved as a format profile; amounts can be in lakh or thousand). Other spellings of headings can be added in Masters → Settings & file formats.
 - `public/masters-ui.js` holds the Masters editor, adjustments register, change log view and mapping screen.
+
+## Cost ↔ P&L tab (Dec 2026)
+- File 8 is now read for three sheets: "P&L Ind AS", "Notes to Accounts-II Ind As" and "Trial Balance …". A Notes line is a row whose rupee column is a SUMIF on the TB Sub Group; the line's heads are the TB heads with that sub group.
+- Bridge per P&L line, TB-head view (both directions), circle/division view, Notes adjustments and TB differences, new TB heads review, Excel download (`public/pnl-ui.js`).
+- New TB heads with no costing head are kept out of cost and shown in D-2 as "Unmapped TB heads (provisional)" until the admin confirms the suggested mapping.

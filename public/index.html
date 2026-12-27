@@ -164,8 +164,8 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 <aside id="drawer" aria-hidden="true"><header><h3 id="dtitle">Trace</h3><span class="sp"></span><button id="dclose">Close</button></header><div class="body" id="dbody"></div></aside>
 <div id="busy" class="hide"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="cfg-core.js?v=20261227b"></script>
-<script src="engine.js?v=20261227b"></script>
+<script src="cfg-core.js?v=20261227c"></script>
+<script src="engine.js?v=20261227c"></script>
 <script>
 {
 const G = window.GETCO;
@@ -843,10 +843,10 @@ function renderInputs() {
   <div class="row" style="margin-top:12px"><button class="pri" id="btnRun" ${Object.keys(ST.pending).length ? '' : 'disabled'}>Read files and recompute</button><button id="btnReset" class="${!MODE.server || MODE.role === 'admin' ? '' : 'hide'}">Clear all data</button><button id="btnShare" class="${ST.src === 'uploaded' && (!MODE.server || MODE.role === 'admin') ? '' : 'hide'}">Save this run for everyone</button><span class="small muted" id="saveMsg"></span></div>
   <p class="small muted" id="runMsg"></p></div>
   <div class="card"><h3>Checks</h3><div class="scroll" style="max-height:520px"><table><thead><tr><th>Status</th><th>Area</th><th>Detail</th></tr></thead><tbody>${chk || '<tr><td colspan="3">No checks yet.</td></tr>'}</tbody></table></div></div>`;
-  for (const inp of document.querySelectorAll('input[type=file][data-key]')) inp.onchange = () => { if (inp.files[0]) { ST.pending[inp.dataset.key] = inp.files[0]; renderInputs(); } };
+  for (const inp of document.querySelectorAll('input[type=file][data-key]')) inp.onchange = () => { if (inp.files[0]) { ST.pending[inp.dataset.key] = inp.files[0]; renderInputs(); processPending(); } };
   const drop = $('#drop');
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); }; drop.ondragleave = () => drop.classList.remove('on');
-  drop.ondrop = async e => { e.preventDefault(); drop.classList.remove('on'); await guessFiles([...e.dataTransfer.files]); renderInputs(); };
+  drop.ondrop = async e => { e.preventDefault(); drop.classList.remove('on'); await guessFiles([...e.dataTransfer.files]); renderInputs(); if (Object.keys(ST.pending).length) processPending(); };
   $('#btnRun').onclick = processPending;
   $('#btnReset').onclick = clearAll;
   $('#btnShare').onclick = saveShared;
@@ -878,7 +878,7 @@ async function guessFiles(files) {
     if (k) ST.pending[k] = f;
   }
 }
-async function processPending() {
+async function processPending(opts = {}) {
   const msg = $('#runMsg'); const X = JSON.parse(JSON.stringify(ST.X)); X.meta = X.meta || { files: {} }; X.meta.files = Object.assign({}, X.meta.files);
   const fm = (ST.applied && ST.applied.formats) || {}, sy = (ST.applied && ST.applied.synonyms) || {};
   ST.mapNeed = {};
@@ -901,6 +901,7 @@ async function processPending() {
     const miss = missingFiles(ST.X);
     $('#runMsg').textContent = miss.length ? 'Files read. Still needed before the parts can be prepared: ' + miss.join('; ') + '.' : 'Done. All parts prepared for ' + periodLabel(ST.period) + '.';
     if (MODE.server && MODE.role === 'admin') await saveShared();
+    if (opts.back && ST.src === 'shared') location.hash = opts.back;
   } catch (e) { busy(); msg.textContent = 'Stopped: ' + e.message; }
 }
 
@@ -1084,12 +1085,12 @@ async function setPeriod(pk) {
   await loadShared(); await loadSnaps(); busy();
   applyPeriod(); run(); route();
 }
-window.GETCOApp = { ST, G, CFG, get MODE() { return MODE; }, esc, inr, lakh, cr, busy, missingFiles, isAdmin, cfgAct, applyPeriod, run, route, periodLabel, readWb, mastersFor, $ };
+window.GETCOApp = { processPending, ST, G, CFG, get MODE() { return MODE; }, esc, inr, lakh, cr, busy, missingFiles, isAdmin, cfgAct, applyPeriod, run, route, periodLabel, readWb, mastersFor, $ };
 boot();
 }
 </script>
-<script src="masters-ui.js?v=20261227b"></script>
-<script src="pnl-ui.js?v=20261227b"></script>
-<script src="agent.js?v=20261227b"></script>
+<script src="masters-ui.js?v=20261227c"></script>
+<script src="pnl-ui.js?v=20261227c"></script>
+<script src="agent.js?v=20261227c"></script>
 </body>
 </html>

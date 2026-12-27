@@ -164,8 +164,8 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 <aside id="drawer" aria-hidden="true"><header><h3 id="dtitle">Trace</h3><span class="sp"></span><button id="dclose">Close</button></header><div class="body" id="dbody"></div></aside>
 <div id="busy" class="hide"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="cfg-core.js"></script>
-<script src="engine.js"></script>
+<script src="cfg-core.js?v=20261227b"></script>
+<script src="engine.js?v=20261227b"></script>
 <script>
 {
 const G = window.GETCO;
@@ -288,10 +288,10 @@ function route() {
   let t = location.hash.slice(1);
   const allowed = TABS.filter(x => isAdmin() || !ADMIN_TABS.includes(x));
   if (!allowed.includes(t)) { t = isAdmin() ? 'c2' : 'c1'; if (location.hash) history.replaceState(null, '', '#' + t); }
-  if (!ST.R && !ADMIN_TABS.includes(t) && isAdmin()) t = 'inputs';
+  if (!ST.R && !ADMIN_TABS.includes(t) && t !== 'pnl' && isAdmin()) t = 'inputs';
   document.body.dataset.tab = t;
   for (const a of document.querySelectorAll('#tabs a')) { if (a.getAttribute('href') === '#' + t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-  if (!ST.R && !ADMIN_TABS.includes(t)) { $('#main').innerHTML = '<div class="card"><h2>Data is not ready yet</h2><p>The admin has not uploaded this year\'s 8 Excel files yet. Please check again later.</p></div>'; return; }
+  if (!ST.R && !ADMIN_TABS.includes(t) && t !== 'pnl') { $('#main').innerHTML = '<div class="card"><h2>Data is not ready yet</h2><p>The admin has not uploaded this year\'s 8 Excel files yet. Please check again later.</p></div>'; return; }
   const EXT_R = window.GETCOExt || {};
   ({ inputs: renderInputs, c1: renderC1, c2: renderC2, d2: renderD2, trace: renderTrace, mis: renderMIS, map: renderMap, pnl: () => EXT_R.renderPnl(), masters: EXT_R.renderMasters || renderMasters })[t]();
   if (EXT_R.afterRender) EXT_R.afterRender(t);
@@ -1088,8 +1088,8 @@ window.GETCOApp = { ST, G, CFG, get MODE() { return MODE; }, esc, inr, lakh, cr,
 boot();
 }
 </script>
-<script src="masters-ui.js"></script>
-<script src="pnl-ui.js"></script>
-<script src="agent.js"></script>
+<script src="masters-ui.js?v=20261227b"></script>
+<script src="pnl-ui.js?v=20261227b"></script>
+<script src="agent.js?v=20261227b"></script>
 </body>
 </html>

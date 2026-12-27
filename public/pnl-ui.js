@@ -81,9 +81,14 @@
 
   // ---------------------------------------------------------------- render
   function render() {
-    const main = $('#main'); const R = ST.R; const X = ST.X;
-    if (!X.pl || !X.pl.notes || !X.pl.tb) {
-      main.innerHTML = `<h2>Cost ↔ P&amp;L mapping</h2><div class="card"><h3>File 8 needs to be read again</h3><p>This tab links every TB head to the Notes to Accounts and the Statement of Profit &amp; Loss. For that the system now also reads the sheets <b>"Notes to Accounts-II Ind As"</b> and <b>"Trial Balance …"</b> of file 8 (Balancesheet-GETCO).</p><p>${A.isAdmin() ? 'Please upload file 8 again on the Inputs &amp; checks tab. The other 7 files do not need to be uploaded again.' : 'The admin needs to upload file 8 again for ' + esc(A.periodLabel(ST.period)) + '.'}</p></div>`;
+    const main = $('#main'); const R = ST.R; const X = ST.X || {};
+    if (!R) {
+      const miss = A.missingFiles(X);
+      main.innerHTML = `<h2>Cost ↔ P&amp;L mapping</h2><div class="card"><h3>No cost sheets for ${esc(A.periodLabel(ST.period))}</h3><p>The period chosen at the top is <b>${esc(A.periodLabel(ST.period))}</b>. ${miss.length ? 'For this period the system still needs ' + miss.length + ' of 8 files: ' + miss.map(esc).join('; ') + '.' : 'The cost sheets could not be computed — see Inputs &amp; checks.'}</p><p>If you uploaded the files for another year or quarter, choose that period in the box at the top (saved periods have a ✓).</p>${X.pl && X.pl.notes ? `<p class="small muted">File 8 for this period is read: ${X.pl.notes.length} Notes lines, ${(X.pl.tb || []).length} TB heads.</p>` : ''}</div>`;
+      return;
+    }
+    if (!X.pl || !X.pl.notes || !X.pl.tb || !X.pl.notes.length) {
+      main.innerHTML = `<h2>Cost ↔ P&amp;L mapping</h2><div class="card"><h3>File 8 needs to be read again</h3><p>This tab links every TB head to the Notes to Accounts and the Statement of Profit &amp; Loss. For that the system now also reads the sheets <b>"Notes to Accounts-II Ind As"</b> and <b>"Trial Balance …"</b> of file 8 (Balancesheet-GETCO).</p>${X.pl ? `<p class="small">What was read from file 8 for ${esc(A.periodLabel(ST.period))}: P&amp;L profit ₹${esc(X.pl.cur)} lakh · P&amp;L lines with a note no.: ${(X.pl.plLines || []).length} · Notes sheet: ${esc(X.pl.notesSheet || 'not found')} (${(X.pl.notes || []).length} lines) · TB sheet: ${esc(X.pl.tbSheet || 'not found')} (${(X.pl.tb || []).length} heads) · file: ${esc((X.meta && X.meta.files && X.meta.files.pl) || '')} · read on ${esc(X.meta && X.meta.parsedAt ? new Date(X.meta.parsedAt).toLocaleString('en-IN') : '')}.</p>` : ''}<p>${A.isAdmin() ? 'Please upload file 8 again on the Inputs &amp; checks tab. The other 7 files do not need to be uploaded again.' : 'The admin needs to upload file 8 again for ' + esc(A.periodLabel(ST.period)) + '.'}</p></div>`;
       return;
     }
     const D = model(); ST.pnl = ST.pnl || { view: 'bridge', group: 'pl', lvl: 'div', id: R.state.divList[0], q: '' };
